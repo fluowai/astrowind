@@ -1,0 +1,211 @@
+---
+import { Icon } from 'astro-icon/components';
+import Headline from '~/components/ui/Headline.astro';
+import WidgetWrapper from '~/components/ui/WidgetWrapper.astro';
+import { TEMPLATES, formatBRL } from '~/data/saas';
+
+export interface Props {
+  id?: string;
+  tagline?: string;
+  title?: string;
+  subtitle?: string;
+  showSearch?: boolean;
+  showViewAll?: boolean;
+  limit?: number;
+}
+
+const {
+  id = 'templates',
+  tagline = 'Catálogo de Templates',
+  title = 'Escolha o modelo pronto para o seu objetivo',
+  subtitle = 'Todos os templates possuem prévia real navegável, layout responsivo e código otimizado para tráfego pago.',
+  showSearch = false,
+  showViewAll = false,
+  limit,
+} = Astro.props;
+
+const items = limit ? TEMPLATES.slice(0, limit) : TEMPLATES;
+const categories = ['Todos', 'Vendas', 'Leads', 'SaaS', 'Lançamento'] as const;
+---
+
+<WidgetWrapper id={id} containerClass="max-w-7xl mx-auto">
+  <Headline tagline={tagline} title={title} subtitle={subtitle} />
+
+  <lp-template-gallery class="block">
+    <div class="mb-8 flex flex-col items-center justify-between gap-4 md:flex-row">
+      <div class="flex flex-wrap justify-center gap-2" role="tablist" aria-label="Filtrar templates por categoria">
+        {
+          categories.map((cat, index) => (
+            <button
+              type="button"
+              data-category={cat}
+              aria-pressed={index === 0 ? 'true' : 'false'}
+              data-active={index === 0 ? '' : undefined}
+              class="lp-filter-btn cursor-pointer rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 transition hover:border-primary hover:text-primary data-[active]:border-primary data-[active]:bg-primary data-[active]:text-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:data-[active]:border-primary dark:data-[active]:bg-primary dark:data-[active]:text-white"
+            >
+              {cat}
+            </button>
+          ))
+        }
+      </div>
+
+      {
+        showSearch && (
+          <div class="relative w-full md:w-72">
+            <Icon
+              name="tabler:search"
+              class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="search"
+              data-template-search
+              placeholder="Buscar template ou tag..."
+              aria-label="Buscar templates"
+              class="w-full rounded-full border border-slate-200 bg-white py-2 pr-4 pl-10 text-sm text-default outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-900"
+            />
+          </div>
+        )
+      }
+    </div>
+
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-template-grid>
+      {
+        items.map((tpl) => (
+          <article
+            data-template-card
+            data-category={tpl.category}
+            data-search={`${tpl.title} ${tpl.category} ${tpl.shortDescription} ${tpl.tags.join(' ')}`.toLowerCase()}
+            class="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div class="relative overflow-hidden bg-slate-100 dark:bg-slate-800">
+              <img
+                src={tpl.image}
+                alt={tpl.imageAlt}
+                loading="lazy"
+                class="aspect-[16/10] w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+              />
+              <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                <span class="rounded-full bg-slate-900/80 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur">
+                  {tpl.category}
+                </span>
+                {tpl.badge && (
+                  <span class="rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">
+                    {tpl.badge}
+                  </span>
+                )}
+              </div>
+              <span class="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-emerald-700 shadow dark:bg-slate-900/95 dark:text-emerald-300">
+                <Icon name="tabler:trending-up" class="h-3.5 w-3.5" />
+                {tpl.conversionLift}
+              </span>
+            </div>
+
+            <div class="flex flex-1 flex-col p-5">
+              <div class="mb-2 flex items-start justify-between gap-2">
+                <h3 class="text-lg font-bold text-heading">{tpl.title}</h3>
+                <div class="shrink-0 text-right">
+                  <span class="block text-sm font-extrabold text-heading">{formatBRL(tpl.standalonePrice)}</span>
+                  <span class="block text-[11px] text-muted">ou no {tpl.includedFrom}</span>
+                </div>
+              </div>
+
+              <p class="text-sm leading-relaxed text-muted">{tpl.shortDescription}</p>
+
+              <ul class="mt-4 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                {tpl.highlights.map((item) => (
+                  <li class="flex items-center gap-2">
+                    <Icon name="tabler:check" class="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div class="mt-auto flex flex-wrap gap-2 pt-5">
+                <a
+                  href={`/checkout?mode=template&template=${tpl.slug}`}
+                  class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-secondary"
+                >
+                  Usar template
+                  <Icon name="tabler:arrow-right" class="h-3.5 w-3.5" />
+                </a>
+                <a
+                  href={tpl.previewHref}
+                  class="inline-flex items-center justify-center gap-1 rounded-full border border-slate-300 bg-transparent px-3.5 py-2 text-xs font-medium text-default transition hover:border-primary hover:text-primary dark:border-slate-700"
+                >
+                  <Icon name="tabler:eye" class="h-3.5 w-3.5" />
+                  Prévia
+                </a>
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <p class="mt-8 hidden text-center text-sm text-muted" data-empty-state>
+      Nenhum template encontrado para esse filtro. Tente limpar a busca ou selecionar "Todos".
+    </p>
+
+    {
+      showViewAll && (
+        <div class="mt-10 flex justify-center">
+          <a
+            href="/templates"
+            class="inline-flex items-center gap-2 rounded-full border border-slate-300 px-6 py-3 text-sm font-semibold text-heading transition hover:border-primary hover:text-primary dark:border-slate-700"
+          >
+            Ver catálogo completo e filtros
+            <Icon name="tabler:arrow-right" class="h-4 w-4" />
+          </a>
+        </div>
+      )
+    }
+  </lp-template-gallery>
+</WidgetWrapper>
+
+<script>
+  class LpTemplateGallery extends HTMLElement {
+    connectedCallback() {
+      const buttons = Array.from(this.querySelectorAll<HTMLButtonElement>('.lp-filter-btn'));
+      const cards = Array.from(this.querySelectorAll<HTMLElement>('[data-template-card]'));
+      const searchInput = this.querySelector<HTMLInputElement>('[data-template-search]');
+      const emptyState = this.querySelector<HTMLElement>('[data-empty-state]');
+
+      let activeCategory = 'Todos';
+
+      const applyFilters = () => {
+        const term = (searchInput?.value ?? '').trim().toLowerCase();
+        let visibleCount = 0;
+
+        cards.forEach((card) => {
+          const cat = card.dataset.category ?? '';
+          const haystack = card.dataset.search ?? '';
+          const matchesCat = activeCategory === 'Todos' || cat === activeCategory;
+          const matchesSearch = !term || haystack.includes(term);
+          const show = matchesCat && matchesSearch;
+          card.classList.toggle('hidden', !show);
+          if (show) visibleCount += 1;
+        });
+
+        emptyState?.classList.toggle('hidden', visibleCount > 0);
+      };
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.category ?? 'Todos';
+          buttons.forEach((b) => {
+            const active = b === btn;
+            b.toggleAttribute('data-active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+          applyFilters();
+        });
+      });
+
+      searchInput?.addEventListener('input', applyFilters);
+    }
+  }
+
+  if (!customElements.get('lp-template-gallery')) {
+    customElements.define('lp-template-gallery', LpTemplateGallery);
+  }
+</script>

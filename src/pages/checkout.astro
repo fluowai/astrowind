@@ -1,0 +1,722 @@
+---
+import Layout from '~/layouts/PageLayout.astro';
+import { Icon } from 'astro-icon/components';
+import { PLANS, TEMPLATES, formatBRL, SAAS_META } from '~/data/saas';
+
+const metadata = {
+  title: 'Checkout & Briefing',
+  description: 'Finalize o pedido do seu plano ou landing page avulsa em modo demonstração local (sem cobrança real).',
+};
+
+const checkoutPayload = JSON.stringify({
+  plans: PLANS.map((p) => ({
+    id: p.id,
+    title: p.title,
+    priceMonthly: p.priceMonthly,
+    priceYearly: p.priceYearly,
+    maxPages: p.maxPages,
+  })),
+  templates: TEMPLATES.map((t) => ({
+    slug: t.slug,
+    title: t.title,
+    category: t.category,
+    standalonePrice: t.standalonePrice,
+    previewHref: t.previewHref,
+  })),
+  storageKeyOrders: SAAS_META.storageKeyOrders,
+  storageKeyPages: SAAS_META.storageKeyPages,
+  domainSuffix: SAAS_META.domainSuffix,
+});
+---
+
+<Layout metadata={metadata}>
+  <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-16">
+    <!-- Banner modo demonstração -->
+    <div
+      class="mb-8 flex flex-col gap-2 rounded-2xl border border-amber-300/70 bg-amber-50/80 px-5 py-4 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-500/40 dark:bg-amber-950/30 dark:text-amber-100"
+    >
+      <div class="flex items-start gap-3">
+        <Icon name="tabler:info-circle" class="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+        <p>
+          <strong>Modo demonstração local:</strong> nenhuma cobrança real será feita e nenhuma chave de gateway é usada. O
+          pedido e o briefing ficam salvos apenas no seu navegador (<code>localStorage</code>) e aparecem no{' '}
+          <a href="/dashboard" class="font-semibold underline">Painel do cliente</a>.
+        </p>
+      </div>
+      <span
+        class="inline-flex shrink-0 items-center self-start rounded-full bg-amber-200/80 px-3 py-1 text-xs font-semibold text-amber-900 sm:self-center dark:bg-amber-500/20 dark:text-amber-200"
+      >
+        PUBLIC_CHECKOUT_MODE=demo
+      </span>
+    </div>
+
+    <div class="mb-8">
+      <p class="text-sm font-bold uppercase tracking-wider text-primary">Checkout & Briefing</p>
+      <h1 class="mt-1 text-3xl font-extrabold tracking-tight text-heading md:text-4xl">
+        Configure sua landing page em menos de 2 minutos
+      </h1>
+      <p class="mt-2 max-w-2xl text-muted">
+        Escolha entre assinatura recorrente ou compra avulsa de template, informe os detalhes do projeto e simule a
+        aprovação do pedido.
+      </p>
+    </div>
+
+    <lp-checkout data-config={checkoutPayload} class="block">
+      <!-- Confirmation View (hidden until submit) -->
+      <div
+        data-confirmation
+        class="hidden rounded-2xl border border-emerald-300/70 bg-white p-8 shadow-sm dark:border-emerald-500/40 dark:bg-slate-900"
+      >
+        <div
+          class="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
+        >
+          <Icon name="tabler:circle-check" class="h-7 w-7" />
+        </div>
+        <h2 class="text-2xl font-bold text-heading">Pedido simulado com sucesso!</h2>
+        <p class="mt-2 text-muted">
+          O briefing foi registrado localmente no seu navegador sob o código{' '}
+          <strong class="font-mono text-heading" data-confirm-order-id>LP-2026-0000</strong>.
+        </p>
+
+        <dl class="mt-6 grid gap-4 rounded-xl bg-slate-50 p-5 text-sm sm:grid-cols-2 dark:bg-slate-800/60">
+          <div>
+            <dt class="text-xs uppercase tracking-wider text-muted">Projeto</dt>
+            <dd class="mt-1 font-semibold text-heading" data-confirm-project>-</dd>
+          </div>
+          <div>
+            <dt class="text-xs uppercase tracking-wider text-muted">Oferta selecionada</dt>
+            <dd class="mt-1 font-semibold text-heading" data-confirm-offer>-</dd>
+          </div>
+          <div>
+            <dt class="text-xs uppercase tracking-wider text-muted">Template</dt>
+            <dd class="mt-1 font-semibold text-heading" data-confirm-template>-</dd>
+          </div>
+          <div>
+            <dt class="text-xs uppercase tracking-wider text-muted">Valor (simulado)</dt>
+            <dd class="mt-1 font-extrabold text-emerald-600 dark:text-emerald-400" data-confirm-total>-</dd>
+          </div>
+        </dl>
+
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a
+            href="/dashboard"
+            class="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-secondary"
+          >
+            Abrir no Painel
+            <Icon name="tabler:arrow-right" class="h-4 w-4" />
+          </a>
+          <button
+            type="button"
+            data-new-order
+            class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-300 px-6 py-3 text-sm font-semibold text-default transition hover:border-primary hover:text-primary dark:border-slate-700"
+          >
+            Criar outro pedido
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Checkout Form Grid -->
+      <form data-checkout-form class="grid gap-8 lg:grid-cols-12" novalidate>
+        <div class="space-y-6 lg:col-span-8">
+          <!-- Step 1: Modalidade e Plano -->
+          <div
+            class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 class="text-lg font-bold text-heading">1. Modalidade da compra</h2>
+              <div
+                class="inline-flex rounded-full border border-slate-200 bg-slate-50 p-1 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
+                role="group"
+                aria-label="Modalidade"
+              >
+                <button
+                  type="button"
+                  data-mode-btn="plan"
+                  data-active
+                  class="cursor-pointer rounded-full px-3.5 py-1.5 transition data-[active]:bg-primary data-[active]:text-white"
+                >
+                  Assinatura SaaS
+                </button>
+                <button
+                  type="button"
+                  data-mode-btn="template"
+                  class="cursor-pointer rounded-full px-3.5 py-1.5 transition data-[active]:bg-primary data-[active]:text-white"
+                >
+                  Template avulso
+                </button>
+              </div>
+            </div>
+
+            <!-- Plan Options -->
+            <div data-plan-section class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-muted">Ciclo de cobrança:</span>
+                <div class="inline-flex rounded-full border border-slate-200 p-0.5 dark:border-slate-700">
+                  <button
+                    type="button"
+                    data-billing-btn="monthly"
+                    data-active
+                    class="cursor-pointer rounded-full px-3 py-1 font-medium transition data-[active]:bg-slate-900 data-[active]:text-white dark:data-[active]:bg-white dark:data-[active]:text-slate-900"
+                  >
+                    Mensal
+                  </button>
+                  <button
+                    type="button"
+                    data-billing-btn="yearly"
+                    class="cursor-pointer rounded-full px-3 py-1 font-medium transition data-[active]:bg-slate-900 data-[active]:text-white dark:data-[active]:bg-white dark:data-[active]:text-slate-900"
+                  >
+                    Anual (2 meses grátis)
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid gap-3 sm:grid-cols-3">
+                {
+                  PLANS.map((plan) => (
+                    <label class="relative flex cursor-pointer flex-col rounded-xl border border-slate-200 p-4 transition hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-indigo-50/50 has-[:checked]:ring-1 has-[:checked]:ring-primary dark:border-slate-700 dark:has-[:checked]:bg-indigo-950/30">
+                      <input type="radio" name="plan" value={plan.id} checked={plan.id === 'pro'} class="sr-only" />
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm font-bold text-heading">{plan.title}</span>
+                        {plan.highlight && (
+                          <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                            Popular
+                          </span>
+                        )}
+                      </div>
+                      <span class="mt-2 text-lg font-extrabold text-heading" data-plan-price={plan.id}>
+                        {formatBRL(plan.priceMonthly)}
+                      </span>
+                      <span class="text-[11px] text-muted" data-plan-period>
+                        /mês
+                      </span>
+                      <span class="mt-2 text-xs text-muted">{plan.maxPages}</span>
+                    </label>
+                  ))
+                }
+              </div>
+            </div>
+
+            <!-- Template Selector (always visible for choosing which LP starts first) -->
+            <div class="mt-5">
+              <label for="lp-template-select" class="mb-1.5 block text-sm font-medium text-heading">
+                Template inicial da landing page
+              </label>
+              <select
+                id="lp-template-select"
+                name="template"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-default outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950"
+              >
+                {
+                  TEMPLATES.map((tpl) => (
+                    <option value={tpl.slug}>
+                      {tpl.title} ({tpl.category}) — Avulso {formatBRL(tpl.standalonePrice)}
+                    </option>
+                  ))
+                }
+              </select>
+            </div>
+          </div>
+
+          <!-- Step 2: Briefing do projeto -->
+          <div
+            class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          >
+            <h2 class="mb-4 text-lg font-bold text-heading">2. Briefing do projeto</h2>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label for="lp-project-name" class="mb-1.5 block text-sm font-medium text-heading">
+                  Nome do projeto / oferta *
+                </label>
+                <input
+                  id="lp-project-name"
+                  name="projectName"
+                  type="text"
+                  required
+                  placeholder="Ex.: Campanha Black Friday Clínica Viva"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-default outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+              <div>
+                <label for="lp-domain" class="mb-1.5 block text-sm font-medium text-heading">
+                  Subdomínio ou domínio desejado
+                </label>
+                <input
+                  id="lp-domain"
+                  name="domain"
+                  type="text"
+                  placeholder="ex.: minhaoferta.com.br"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-default outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+              <div>
+                <label for="lp-customer-name" class="mb-1.5 block text-sm font-medium text-heading">
+                  Seu nome completo *
+                </label>
+                <input
+                  id="lp-customer-name"
+                  name="customerName"
+                  type="text"
+                  required
+                  placeholder="Ex.: Ana Silva"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-default outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+              <div>
+                <label for="lp-customer-email" class="mb-1.5 block text-sm font-medium text-heading">
+                  E-mail para acompanhamento *
+                </label>
+                <input
+                  id="lp-customer-email"
+                  name="customerEmail"
+                  type="email"
+                  required
+                  placeholder="voce@suaempresa.com.br"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-default outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+              <div>
+                <label for="lp-segment" class="mb-1.5 block text-sm font-medium text-heading">Segmento</label>
+                <select
+                  id="lp-segment"
+                  name="segment"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-default outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950"
+                >
+                  <option value="Infoproduto / Curso">Infoproduto / Curso</option>
+                  <option value="SaaS / Software">SaaS / Software</option>
+                  <option value="Clínica / Saúde">Clínica / Saúde</option>
+                  <option value="Serviços B2B / Agência">Serviços B2B / Agência</option>
+                  <option value="Comércio local / Imóveis">Comércio local / Imóveis</option>
+                  <option value="Outro">Outro</option>
+                </select>
+              </div>
+              <div>
+                <label for="lp-whatsapp" class="mb-1.5 block text-sm font-medium text-heading">
+                  WhatsApp (opcional)
+                </label>
+                <input
+                  id="lp-whatsapp"
+                  name="whatsapp"
+                  type="tel"
+                  placeholder="(11) 99999-9999"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-default outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <label for="lp-notes" class="mb-1.5 block text-sm font-medium text-heading">
+                Objetivo principal / observações da copy
+              </label>
+              <textarea
+                id="lp-notes"
+                name="notes"
+                rows="3"
+                placeholder="Descreva sua oferta, público-alvo, cores desejadas ou link de referência..."
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-default outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950"
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- Step 3: Forma de pagamento (simulada) -->
+          <div
+            class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          >
+            <h2 class="mb-4 text-lg font-bold text-heading">3. Método de pagamento (simulação)</h2>
+            <div class="grid gap-3 sm:grid-cols-3">
+              <label
+                class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-indigo-50/50 has-[:checked]:ring-1 has-[:checked]:ring-primary dark:border-slate-700 dark:has-[:checked]:bg-indigo-950/30"
+              >
+                <input type="radio" name="paymentMethod" value="Pix" checked class="sr-only" />
+                <Icon name="tabler:qrcode" class="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                <div>
+                  <span class="block text-sm font-bold text-heading">Pix</span>
+                  <span class="block text-[11px] text-muted">Aprovação imediata</span>
+                </div>
+              </label>
+              <label
+                class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-indigo-50/50 has-[:checked]:ring-1 has-[:checked]:ring-primary dark:border-slate-700 dark:has-[:checked]:bg-indigo-950/30"
+              >
+                <input type="radio" name="paymentMethod" value="Cartão de crédito" class="sr-only" />
+                <Icon name="tabler:credit-card" class="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                <div>
+                  <span class="block text-sm font-bold text-heading">Cartão</span>
+                  <span class="block text-[11px] text-muted">Via Stripe / MP</span>
+                </div>
+              </label>
+              <label
+                class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-indigo-50/50 has-[:checked]:ring-1 has-[:checked]:ring-primary dark:border-slate-700 dark:has-[:checked]:bg-indigo-950/30"
+              >
+                <input type="radio" name="paymentMethod" value="Boleto" class="sr-only" />
+                <Icon name="tabler:barcode" class="h-5 w-5 text-slate-600 dark:text-slate-300" />
+                <div>
+                  <span class="block text-sm font-bold text-heading">Boleto</span>
+                  <span class="block text-[11px] text-muted">Via Asaas / MP</span>
+                </div>
+              </label>
+            </div>
+            <p class="mt-3 text-xs text-muted">
+              Não solicitamos número de cartão aqui. Para pagamentos reais, é necessário implementar e testar uma
+              integração segura com o checkout hospedado do gateway escolhido.
+            </p>
+          </div>
+        </div>
+
+        <!-- Order Summary Sidebar -->
+        <aside class="lg:col-span-4">
+          <div
+            class="sticky top-24 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          >
+            <h2 class="text-lg font-bold text-heading">Resumo do pedido</h2>
+
+            <div class="mt-5 space-y-3 border-b border-slate-200 pb-5 text-sm dark:border-slate-800">
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-muted">Modalidade</span>
+                <span class="font-semibold text-heading" data-summary-mode>Assinatura SaaS</span>
+              </div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-muted">Item principal</span>
+                <span class="text-right font-semibold text-heading" data-summary-item>Plano Pro (Mensal)</span>
+              </div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-muted">Template inicial</span>
+                <span class="text-right font-medium text-heading" data-summary-template>Captação de Leads</span>
+              </div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-muted">Pagamento</span>
+                <span class="font-medium text-heading" data-summary-payment>Pix (demo)</span>
+              </div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-muted">Taxa de setup</span>
+                <span class="font-semibold text-emerald-600 dark:text-emerald-400">Grátis</span>
+              </div>
+            </div>
+
+            <div class="mt-5 flex items-baseline justify-between">
+              <span class="text-sm font-medium text-muted">Total estimado</span>
+              <div class="text-right">
+                <span class="text-3xl font-extrabold text-heading" data-summary-total>R$ 197</span>
+                <span class="block text-xs text-muted" data-summary-cycle>cobrança mensal simulada</span>
+              </div>
+            </div>
+
+            <p
+              data-form-error
+              class="mt-4 hidden rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
+            >
+            </p>
+
+            <button
+              type="submit"
+              class="mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            >
+              Confirmar pedido (demo)
+              <Icon name="tabler:arrow-right" class="h-4 w-4" />
+            </button>
+
+            <div class="mt-4 space-y-2 text-xs text-muted">
+              <p class="flex items-center gap-2">
+                <Icon name="tabler:shield-check" class="h-4 w-4 shrink-0 text-emerald-500" />
+                Nenhuma cobrança real é executada neste ambiente.
+              </p>
+              <p class="flex items-center gap-2">
+                <Icon name="tabler:eye" class="h-4 w-4 shrink-0 text-indigo-500" />
+                <a
+                  href="/landing/lead-generation"
+                  data-summary-preview-link
+                  class="font-medium text-primary hover:underline"
+                >
+                  Abrir prévia ao vivo do template selecionado
+                </a>
+              </p>
+            </div>
+          </div>
+        </aside>
+      </form>
+    </lp-checkout>
+  </section>
+</Layout>
+
+<script>
+  interface PlanCfg {
+    id: string;
+    title: string;
+    priceMonthly: number;
+    priceYearly: number;
+    maxPages: string;
+  }
+
+  interface TemplateCfg {
+    slug: string;
+    title: string;
+    category: string;
+    standalonePrice: number;
+    previewHref: string;
+  }
+
+  interface CheckoutConfig {
+    plans: PlanCfg[];
+    templates: TemplateCfg[];
+    storageKeyOrders: string;
+    storageKeyPages: string;
+    domainSuffix: string;
+  }
+
+  const fmt = (value: number) =>
+    new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+      maximumFractionDigits: value % 1 === 0 ? 0 : 2,
+    }).format(value);
+
+  const slugify = (input: string) =>
+    input
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '') || 'minha-pagina';
+
+  class LpCheckout extends HTMLElement {
+    connectedCallback() {
+      const rawCfg = this.dataset.config;
+      if (!rawCfg) return;
+      const cfg = JSON.parse(rawCfg) as CheckoutConfig;
+
+      const form = this.querySelector<HTMLFormElement>('[data-checkout-form]');
+      const confirmation = this.querySelector<HTMLElement>('[data-confirmation]');
+      const planSection = this.querySelector<HTMLElement>('[data-plan-section]');
+      const modeBtns = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-mode-btn]'));
+      const billingBtns = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-billing-btn]'));
+      const templateSelect = this.querySelector<HTMLSelectElement>('#lp-template-select');
+      const errorBox = this.querySelector<HTMLElement>('[data-form-error]');
+
+      const params = new URLSearchParams(window.location.search);
+      let mode: 'plan' | 'template' = params.get('mode') === 'template' ? 'template' : 'plan';
+      let billing: 'monthly' | 'yearly' = params.get('billing') === 'yearly' ? 'yearly' : 'monthly';
+
+      const requestedPlan = params.get('plan');
+      if (requestedPlan) {
+        const planRadio = this.querySelector<HTMLInputElement>(`input[name="plan"][value="${requestedPlan}"]`);
+        if (planRadio) planRadio.checked = true;
+      }
+
+      const requestedTemplate = params.get('template');
+      if (requestedTemplate && templateSelect) {
+        const exists = cfg.templates.some((t) => t.slug === requestedTemplate);
+        if (exists) templateSelect.value = requestedTemplate;
+      }
+
+      const getSelectedPlan = () => {
+        const checked = this.querySelector<HTMLInputElement>('input[name="plan"]:checked')?.value ?? 'pro';
+        return cfg.plans.find((p) => p.id === checked) ?? cfg.plans[1] ?? cfg.plans[0];
+      };
+
+      const getSelectedTemplate = () => {
+        const slug = templateSelect?.value ?? cfg.templates[0]?.slug;
+        return cfg.templates.find((t) => t.slug === slug) ?? cfg.templates[0];
+      };
+
+      const getPaymentMethod = () =>
+        this.querySelector<HTMLInputElement>('input[name="paymentMethod"]:checked')?.value ?? 'Pix';
+
+      const setText = (selector: string, text: string) => {
+        const el = this.querySelector<HTMLElement>(selector);
+        if (el) el.textContent = text;
+      };
+
+      const syncUI = () => {
+        modeBtns.forEach((btn) => {
+          const active = btn.dataset.modeBtn === mode;
+          btn.toggleAttribute('data-active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        billingBtns.forEach((btn) => {
+          const active = btn.dataset.billingBtn === billing;
+          btn.toggleAttribute('data-active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        planSection?.classList.toggle('hidden', mode === 'template');
+
+        cfg.plans.forEach((plan) => {
+          const priceEl = this.querySelector<HTMLElement>(`[data-plan-price="${plan.id}"]`);
+          if (priceEl) {
+            priceEl.textContent = fmt(billing === 'yearly' ? plan.priceYearly : plan.priceMonthly);
+          }
+        });
+        this.querySelectorAll<HTMLElement>('[data-plan-period]').forEach((el) => {
+          el.textContent = billing === 'yearly' ? '/ano' : '/mês';
+        });
+
+        const tpl = getSelectedTemplate();
+        const plan = getSelectedPlan();
+        const payment = getPaymentMethod();
+
+        const previewLink = this.querySelector<HTMLAnchorElement>('[data-summary-preview-link]');
+        if (previewLink && tpl) previewLink.href = tpl.previewHref;
+
+        if (mode === 'template') {
+          setText('[data-summary-mode]', 'Template avulso');
+          setText('[data-summary-item]', tpl ? `Licença ${tpl.title}` : 'Template');
+          setText('[data-summary-total]', fmt(tpl?.standalonePrice ?? 0));
+          setText('[data-summary-cycle]', 'pagamento único simulado');
+        } else {
+          const total = billing === 'yearly' ? plan.priceYearly : plan.priceMonthly;
+          setText('[data-summary-mode]', 'Assinatura SaaS');
+          setText('[data-summary-item]', `Plano ${plan.title} (${billing === 'yearly' ? 'Anual' : 'Mensal'})`);
+          setText('[data-summary-total]', fmt(total));
+          setText(
+            '[data-summary-cycle]',
+            billing === 'yearly' ? 'cobrança anual simulada' : 'cobrança mensal simulada'
+          );
+        }
+
+        setText('[data-summary-template]', tpl?.title ?? '-');
+        setText('[data-summary-payment]', `${payment} (demo)`);
+      };
+
+      modeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          mode = btn.dataset.modeBtn === 'template' ? 'template' : 'plan';
+          syncUI();
+        });
+      });
+
+      billingBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          billing = btn.dataset.billingBtn === 'yearly' ? 'yearly' : 'monthly';
+          syncUI();
+        });
+      });
+
+      this.querySelectorAll('input[name="plan"], input[name="paymentMethod"], #lp-template-select').forEach((el) => {
+        el.addEventListener('change', syncUI);
+      });
+
+      this.querySelector('[data-new-order]')?.addEventListener('click', () => {
+        confirmation?.classList.add('hidden');
+        form?.classList.remove('hidden');
+        form?.reset();
+        syncUI();
+      });
+
+      form?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        errorBox?.classList.add('hidden');
+
+        const data = new FormData(form);
+        const projectName = String(data.get('projectName') ?? '').trim();
+        const customerName = String(data.get('customerName') ?? '').trim();
+        const customerEmail = String(data.get('customerEmail') ?? '').trim();
+        const rawDomain = String(data.get('domain') ?? '').trim();
+        const segment = String(data.get('segment') ?? 'Outro');
+        const whatsapp = String(data.get('whatsapp') ?? '').trim();
+        const notes = String(data.get('notes') ?? '').trim();
+
+        if (!projectName || !customerName || !customerEmail || !customerEmail.includes('@')) {
+          if (errorBox) {
+            errorBox.textContent = 'Preencha nome do projeto, seu nome e um e-mail válido para continuar.';
+            errorBox.classList.remove('hidden');
+          }
+          return;
+        }
+
+        const tpl = getSelectedTemplate();
+        const plan = getSelectedPlan();
+        const paymentMethod = getPaymentMethod();
+        const total =
+          mode === 'template'
+            ? (tpl?.standalonePrice ?? 0)
+            : billing === 'yearly'
+              ? plan.priceYearly
+              : plan.priceMonthly;
+        const offerLabel =
+          mode === 'template'
+            ? `Template avulso (${tpl.title})`
+            : `Plano ${plan.title} · ${billing === 'yearly' ? 'Anual' : 'Mensal'}`;
+
+        const orderId = `LP-2026-${String(Math.floor(1000 + Math.random() * 9000))}`;
+        const finalDomain = rawDomain || `${slugify(projectName)}${cfg.domainSuffix}`;
+        const createdAt = new Date().toISOString();
+
+        const orderRecord = {
+          id: orderId,
+          projectName,
+          domain: finalDomain,
+          customerName,
+          customerEmail,
+          segment,
+          whatsapp,
+          notes,
+          mode,
+          billing: mode === 'plan' ? billing : 'single',
+          planId: mode === 'plan' ? plan.id : null,
+          offerLabel,
+          templateSlug: tpl.slug,
+          templateTitle: tpl.title,
+          previewHref: tpl.previewHref,
+          paymentMethod,
+          total,
+          status: 'Em revisão',
+          createdAt,
+        };
+
+        const pageRecord = {
+          id: `pg-${Date.now()}`,
+          orderId,
+          name: projectName,
+          domain: finalDomain,
+          templateSlug: tpl.slug,
+          templateTitle: tpl.title,
+          previewHref: tpl.previewHref,
+          planLabel: mode === 'plan' ? `Plano ${plan.title}` : 'Compra avulsa',
+          status: 'Publicada',
+          visits: 0,
+          leads: 0,
+          createdAt,
+          briefing: {
+            customerName,
+            customerEmail,
+            segment,
+            whatsapp,
+            notes,
+          },
+        };
+
+        try {
+          const prevOrders = JSON.parse(localStorage.getItem(cfg.storageKeyOrders) ?? '[]');
+          const nextOrders = Array.isArray(prevOrders) ? [orderRecord, ...prevOrders] : [orderRecord];
+          localStorage.setItem(cfg.storageKeyOrders, JSON.stringify(nextOrders));
+
+          const prevPages = JSON.parse(localStorage.getItem(cfg.storageKeyPages) ?? '[]');
+          const nextPages = Array.isArray(prevPages) ? [pageRecord, ...prevPages] : [pageRecord];
+          localStorage.setItem(cfg.storageKeyPages, JSON.stringify(nextPages));
+        } catch {
+          if (errorBox) {
+            errorBox.textContent =
+              'Não foi possível salvar o pedido no navegador. Verifique o armazenamento disponível e tente novamente.';
+            errorBox.classList.remove('hidden');
+          }
+          return;
+        }
+
+        setText('[data-confirm-order-id]', orderId);
+        setText('[data-confirm-project]', projectName);
+        setText('[data-confirm-offer]', offerLabel);
+        setText('[data-confirm-template]', tpl.title);
+        setText('[data-confirm-total]', `${fmt(total)} (${paymentMethod})`);
+
+        form.classList.add('hidden');
+        confirmation?.classList.remove('hidden');
+        confirmation?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      syncUI();
+    }
+  }
+
+  if (!customElements.get('lp-checkout')) {
+    customElements.define('lp-checkout', LpCheckout);
+  }
+</script>

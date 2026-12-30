@@ -1,317 +1,76 @@
-# 🚀 AstroWind
+# LançaPage — SaaS de Venda de Landing Pages (Astro v7 + Tailwind CSS v4)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/lighthouse-dark.svg">
-  <img src=".github/assets/lighthouse-light.svg" align="right" alt="Lighthouse scores: Performance 100, Accessibility 100, Best Practices 100, SEO 100" width="100" height="358">
-</picture>
+Transformação do template **AstroWind** (MIT) em uma plataforma SaaS em português brasileiro para venda, briefing e gestão de landing pages de alta conversão.
 
-🌟 _Most *starred* & *forked* Astro theme in 2022, 2023, 2024 & 2025_. 🌟
+> **Importante:** Este repositório implementa apenas **demonstração local**. Não há pagamentos, autenticação, backend ou publicação real; configurar credenciais em `.env` não ativa essas funcionalidades. Elas precisam ser implementadas e testadas antes do lançamento.
 
-**AstroWind** is a free and open-source template to make your website using **[Astro v7](https://astro.build/) + [Tailwind CSS v4](https://tailwindcss.com/)**. Ready to start a new project and designed taking into account web best practices.
+## O que foi construído
 
-- ✅ **Production-ready** scores in **PageSpeed Insights** reports.
-- ✅ **30+ page-section widgets** (heroes, features, bento, tabs, pricing with comparison table, FAQ accordion, testimonials, team, timeline, gallery, projects, countdown, newsletter…) typed and composable.
-- ✅ Integration with **Tailwind CSS v4** supporting **Dark mode** and **_RTL_**.
-- ✅ **Fast and SEO friendly blog** with automatic **RSS feed**, **MDX** support, **Categories & Tags**, **Social Share**, ...
-- ✅ **Image Optimization** (using new **Astro Assets** and **Unpic** for Universal image CDN).
-- ✅ Generation of **project sitemap** based on your routes.
-- ✅ **Open Graph tags** for social media sharing.
-- ✅ **Analytics** built-in Google Analytics integration.
-- ✅ **shadcn/ui-compatible design tokens** (`bg-background`, `text-foreground`, `border-border`…) derived from the theme variables.
-- ✅ **AI-ready**: `AGENTS.md` and step-by-step skills in `.agents/skills/` for Claude Code, Codex, Cursor and similar tools.
+- **Identidade de marca completa em pt-BR**: logo SVG geométrica, favicon, barra de aviso, navegação e rodapé adaptados, paleta **Indigo + Emerald** com suporte a modo claro e escuro (`src/components/CustomStyles.astro`).
+- **Página inicial SaaS (`/`)**: hero com mockup interativo HTML/CSS (`HeroMockup.astro`), prova social, recursos, vitrine filtrável de templates (`TemplateShowcase.astro`), passo a passo, planos com alternância mensal/anual (`Pricing.astro`), depoimentos ilustrativos, FAQs, CTA e metadados JSON-LD (`WebSite`, `Organization`, `SoftwareApplication`).
+- **Catálogo de templates (`/templates`)**: 6 modelos com busca, filtro por categoria e links diretos para prévias ao vivo nas rotas `/landing/*` preservadas do AstroWind.
+- **Planos e comparativo (`/pricing`)**: planos em Reais (BRL) — **Starter** (R$ 97/mês ou R$ 970/ano), **Pro** (R$ 197/mês ou R$ 1.970/ano) e **Agência** (R$ 497/mês ou R$ 4.970/ano) — com matriz comparativa completa e sincronização do parâmetro `?billing=` nos links de contratação.
+- **Checkout e briefing (`/checkout`)**: fluxo interativo para assinatura ou template avulso, escolha entre Pix, Cartão ou Boleto (simulado), cálculo dinâmico em R$, persistência em `localStorage` (`lancapage_orders_v1` e `lancapage_pages_v1`) e confirmação com código `LP-2026-XXXX`.
+- **Painel do cliente (`/dashboard`)**: KPIs, abas de _Minhas páginas_, _Pedidos & briefings_ e _Integrações `.env`_, ações de prévia, publicar/pausar, exportar JSON, remover e restaurar dados de demonstração.
+- **Contato e páginas legais (`/contact`, `/terms`, `/privacy`)**: formulário de contato com confirmação local, Termos de Uso e Política de Privacidade alinhada à LGPD (modelos base para revisão jurídica).
 
-<br>
+## Estrutura principal
 
-![AstroWind Theme Screenshot](https://raw.githubusercontent.com/arthelokyo/.github/main/resources/astrowind/screenshot-astrowind-readme-def-v1.png)
-
-[![arthelokyo](https://custom-icon-badges.demolab.com/badge/made%20by%20-arthelokyo-556bf2?style=flat-square&logo=arthelokyo&logoColor=white&labelColor=101827)](https://arthelokyo.com)
-[![License](https://img.shields.io/github/license/arthelokyo/astrowind?style=flat-square&color=dddddd&labelColor=000000)](https://github.com/arthelokyo/astrowind/blob/main/LICENSE.md)
-[![Maintained](https://img.shields.io/badge/maintained%3F-yes-brightgreen.svg?style=flat-square)](https://github.com/arthelokyo)
-[![Contributions Welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg?style=flat-square)](https://github.com/arthelokyo/astrowind#contributing)
-[![Known Vulnerabilities](https://snyk.io/test/github/arthelokyo/astrowind/badge.svg?style=flat-square)](https://snyk.io/test/github/arthelokyo/astrowind)
-[![Stars](https://img.shields.io/github/stars/arthelokyo/astrowind.svg?style=social&label=stars&maxAge=86400&color=ff69b4)](https://github.com/arthelokyo/astrowind)
-[![Forks](https://img.shields.io/github/forks/arthelokyo/astrowind.svg?style=social&label=forks&maxAge=86400&color=ff69b4)](https://github.com/arthelokyo/astrowind)
-
-<br>
-
-<details open>
-<summary>Table of Contents</summary>
-
-- [Demo](#demo)
-- [TL;DR](#tldr)
-- [Getting started](#getting-started)
-  - [Project structure](#project-structure)
-  - [Commands](#commands)
-  - [Configuration](#configuration)
-  - [Deploy](#deploy)
-- [FAQ](#faq)
-- [Contributing](#contributing)
-- [Acknowledgements](#acknowledgements)
-- [License](#license)
-
-</details>
-
-<br>
-
-## Demo
-
-📌 [https://astrowind.vercel.app/](https://astrowind.vercel.app/)
-
-<br>
-
-## TL;DR
-
-```shell
-npm create astro@latest -- --template arthelokyo/astrowind
+```text
+src/
+├── assets/favicons/favicon.svg      # Ícone geométrico LançaPage
+├── components/
+│   ├── CustomStyles.astro           # Paleta Indigo + Emerald (light/dark)
+│   ├── Logo.astro                   # Wordmark LançaPage
+│   ├── saas/
+│   │   ├── HeroMockup.astro         # Mockup do painel e fluxo de checkout no Hero
+│   │   └── TemplateShowcase.astro   # Vitrine filtrável e pesquisável (<lp-template-gallery>)
+│   └── widgets/
+│       ├── Announcement.astro       # Faixa de anúncio em pt-BR
+│       └── Pricing.astro            # Cards de preço + sincronização ?billing=
+├── data/saas.ts                     # Fonte única de planos, templates, FAQs e integrações
+├── navigation.ts                    # Menu superior e rodapé em pt-BR
+└── pages/
+    ├── index.astro                  # Homepage SaaS
+    ├── templates.astro              # Catálogo completo
+    ├── pricing.astro                # Planos + comparativo
+    ├── checkout.astro               # Checkout + briefing demo (<lp-checkout>)
+    ├── dashboard.astro              # Painel demo (<lp-dashboard>)
+    ├── contact.astro                # Contato demo (<lp-contact-form>)
+    ├── terms.md                     # Termos de Uso (modelo pt-BR)
+    ├── privacy.md                   # Política de Privacidade / LGPD (modelo pt-BR)
+    └── landing/*                    # Prévias ao vivo preservadas do AstroWind
 ```
 
-## Getting started
+## Como rodar localmente
 
-**AstroWind** tries to give you quick access to creating a website using [Astro v7](https://astro.build/) + [Tailwind CSS v4](https://tailwindcss.com/). It's a free theme which focuses on simplicity, good practices and high performance.
+Requer **Node.js >= 22.22.3**.
 
-Very little vanilla javascript is used only to provide basic functionality so that each developer decides which framework (React, Vue, Svelte, Solid JS...) to use and how to approach their goals.
-
-> **Note:** Requires **Node.js >= 22.22.3** (see `.nvmrc`). The template currently uses `output: 'static'`, but the blog only works with `prerender = true`.
-
-### Project structure
-
-Inside **AstroWind** template, you'll see the following folders and files:
-
-```
-/
-├── .agents/
-│   └── skills/
-├── AGENTS.md
-├── public/
-│   ├── _headers
-│   └── robots.txt
-├── src/
-│   ├── assets/
-│   │   ├── favicons/
-│   │   ├── images/
-│   │   └── styles/
-│   │       ├── shadcn.css
-│   │       └── tailwind.css
-│   ├── components/
-│   │   ├── blog/
-│   │   ├── common/
-│   │   ├── ui/
-│   │   ├── widgets/
-│   │   │   ├── Header.astro
-│   │   │   └── ...
-│   │   ├── CustomStyles.astro
-│   │   ├── Favicons.astro
-│   │   └── Logo.astro
-│   ├── content.config.ts
-│   ├── data/
-│   │   └── post/
-│   │       ├── post-slug-1.md
-│   │       ├── post-slug-2.mdx
-│   │       └── ...
-│   ├── layouts/
-│   │   ├── Layout.astro
-│   │   ├── MarkdownLayout.astro
-│   │   └── PageLayout.astro
-│   ├── pages/
-│   │   ├── [...blog]/
-│   │   │   ├── [category]/
-│   │   │   ├── [tag]/
-│   │   │   ├── [...page].astro
-│   │   │   └── index.astro
-│   │   ├── index.astro
-│   │   ├── 404.astro
-│   │   ├-- rss.xml.ts
-│   │   └── ...
-│   ├── utils/
-│   ├── config.yaml
-│   └── navigation.ts
-├── package.json
-├── astro.config.ts
-└── ...
+```bash
+npm install
+cp .env.example .env
+npm run dev
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+Comandos úteis:
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+| Comando           | Ação                                               |
+| :---------------- | :------------------------------------------------- |
+| `npm run dev`     | Servidor local em `http://localhost:4321`          |
+| `npm run build`   | Gera o build estático otimizado em `./dist/`       |
+| `npm run preview` | Serve o build gerado localmente para inspeção      |
+| `npm run check`   | Executa `astro check`, ESLint e `prettier --check` |
+| `npm run fix`     | Corrige lints automáticos e formata com Prettier   |
 
-Any static assets, like images, can be placed in the `public/` directory if they do not require any transformation or in the `assets/` directory if they are imported directly.
+## Integrações previstas (`.env.example`)
 
-[![Edit AstroWind on CodeSandbox](https://codesandbox.io/static/img/play-codesandbox.svg)](https://githubbox.com/arthelokyo/astrowind/tree/main) [![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/arthelokyo/astrowind)
+As credenciais chegam vazias por padrão para evitar qualquer chave fictícia no código. As variáveis listadas são apenas referências para integrações futuras:
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file `README.md`. Update `src/config.yaml` and contents. Have fun!
+- **Modo de checkout**: `PUBLIC_CHECKOUT_MODE=demo` é uma indicação documental; o checkout atual sempre funciona como demonstração. Um modo real requer implementação no servidor.
+- **Pagamentos**: Stripe (`PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`), Mercado Pago (`MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`) ou Asaas (`ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`).
+- **Banco e autenticação**: Supabase (`PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`).
+- **Métricas**: GA4 (`PUBLIC_GA4_MEASUREMENT_ID`) e Meta Pixel (`PUBLIC_META_PIXEL_ID`).
 
-<br>
+## Licença
 
-### Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command             | Action                                             |
-| :------------------ | :------------------------------------------------- |
-| `npm install`       | Installs dependencies                              |
-| `npm run dev`       | Starts local dev server at `localhost:4321`        |
-| `npm run build`     | Build your production site to `./dist/`            |
-| `npm run preview`   | Preview your build locally, before deploying       |
-| `npm run check`     | Check your project for errors                      |
-| `npm run fix`       | Run Eslint and format codes with Prettier          |
-| `npm run astro ...` | Run CLI commands like `astro add`, `astro preview` |
-
-<br>
-
-### Configuration
-
-Basic configuration file: `./src/config.yaml`
-
-```yaml
-site:
-  name: 'Example'
-  site: 'https://example.com'
-  base: '/' # Change this if you need to deploy to Github Pages, for example
-  trailingSlash: false # Generate permalinks with or without "/" at the end
-
-  googleSiteVerificationId: false # Or some value,
-
-# Default SEO metadata
-metadata:
-  title:
-    default: 'Example'
-    template: '%s — Example'
-  description: 'This is the default meta description of Example website'
-  robots:
-    index: true
-    follow: true
-  openGraph:
-    site_name: 'Example'
-    images:
-      - url: '~/assets/images/default.png'
-        width: 1200
-        height: 628
-    type: website
-  twitter:
-    handle: '@twitter_user'
-    site: '@twitter_user'
-    cardType: summary_large_image
-
-i18n:
-  language: en
-  textDirection: ltr
-
-apps:
-  blog:
-    isEnabled: true # If the blog will be enabled
-    postsPerPage: 6 # Number of posts per page
-
-    post:
-      isEnabled: true
-      permalink: '/blog/%slug%' # Variables: %slug%, %year%, %month%, %day%, %hour%, %minute%, %second%, %category%
-      robots:
-        index: true
-
-    list:
-      isEnabled: true
-      pathname: 'blog' # Blog main path, you can change this to "articles" (/articles)
-      robots:
-        index: true
-
-    category:
-      isEnabled: true
-      pathname: 'category' # Category main path /category/some-category, you can change this to "group" (/group/some-category)
-      robots:
-        index: true
-
-    tag:
-      isEnabled: true
-      pathname: 'tag' # Tag main path /tag/some-tag, you can change this to "topics" (/topics/some-category)
-      robots:
-        index: false
-
-    isRelatedPostsEnabled: true # If a widget with related posts is to be displayed below each post
-    relatedPostsCount: 4 # Number of related posts to display
-
-analytics:
-  vendors:
-    googleAnalytics:
-      id: null # or "G-XXXXXXXXXX"
-
-ui:
-  theme: 'system' # Values: "system" | "light" | "dark" | "light:only" | "dark:only"
-```
-
-<br>
-
-#### Customize Design
-
-With Tailwind CSS v4, all configuration is CSS-first. To customize Font families, Colors or more Elements refer to the following files:
-
-- `src/components/CustomStyles.astro` — CSS variables for colors and fonts
-- `src/assets/styles/tailwind.css` — Tailwind theme tokens (`@theme`), custom utilities (`@utility`), and plugins
-- `src/assets/styles/shadcn.css` — shadcn/ui-compatible variables (`--background`, `--border`, `--ring`…) derived from the theme, so shadcn-style components pick up your colors
-
-### Deploy
-
-#### Deploy to production (manual)
-
-You can create an optimized production build with:
-
-```shell
-npm run build
-```
-
-Now, your website is ready to be deployed. All generated files are located at
-`dist` folder, which you can deploy the folder to any hosting service you
-prefer.
-
-#### Deploy to Netlify
-
-Clone this repository on your own GitHub account and deploy it to Netlify:
-
-[![Netlify Deploy button](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/arthelokyo/astrowind)
-
-#### Deploy to Vercel
-
-Clone this repository on your own GitHub account and deploy to Vercel:
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Farthelokyo%2Fastrowind)
-
-#### Deploy to Cloudflare
-
-Clone this repository on your own GitHub account and deploy it to Cloudflare Workers (static assets, no adapter needed; the `wrangler.jsonc` in the repo points Cloudflare at `dist/`):
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/arthelokyo/astrowind)
-
-<br>
-
-## FAQ
-
-**Is AstroWind v1 still maintained?**
-Yes, in maintenance mode: v1 receives dependency updates and bug fixes, while new development goes to AstroWind v2 (October 2026).
-
-**How do I disable the blog, change the Open Graph image, deploy under a sub-path, connect a CMS, deploy to Cloudflare…?**
-Ask your AI coding assistant. AstroWind is _AI-ready_: the repository ships an [`AGENTS.md`](./AGENTS.md) with the project conventions and step-by-step skills in [`.agents/skills/`](./.agents/skills/) for the most common tasks, so Claude Code, Codex/ChatGPT, Cursor, Copilot and similar tools can do them reliably (and you can read the skills yourself).
-
-**Which widgets are there and how do I use them?**
-Every section is a component in `src/components/widgets/` with typed props. The catalogue with props and where each one is demoed is in [`.agents/skills/use-widgets.md`](./.agents/skills/use-widgets.md); the six pages in `src/pages/landing/` show them combined into complete landing pages.
-
-**Where do blog posts go?**
-`src/data/post/` as `.md` or `.mdx` files. They are read at build time.
-
-**Where do I change colors and fonts?**
-Colors in `src/components/CustomStyles.astro` (CSS variables for light and dark), Tailwind tokens and utilities in `src/assets/styles/tailwind.css`, fonts in the `fonts` entry of `astro.config.ts`.
-
-**Which Node.js version do I need?**
-Node.js 22.22.3 or newer (`.nvmrc`).
-
-<br>
-
-## Contributing
-
-If you have any ideas, suggestions or find any bugs, feel free to open a discussion, an issue or create a pull request.
-That would be very useful for all of us and we would be happy to listen and take action.
-
-## Acknowledgements
-
-Initially created by [**Arthelokyo**](https://arthelokyo.com) and maintained by a community of [contributors](https://github.com/arthelokyo/astrowind/graphs/contributors).
-
-## License
-
-**AstroWind** is licensed under the MIT license — see the [LICENSE](./LICENSE.md) file for details.
+Baseado em [AstroWind](https://github.com/arthelokyo/astrowind), licenciado sob **MIT**. Consulte [LICENSE.md](./LICENSE.md).
