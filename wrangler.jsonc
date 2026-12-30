@@ -1,13 +1,15 @@
-// Cloudflare Workers configuration for the "Deploy to Cloudflare" button in the
-// README. The site is fully static, so the
-// Worker only serves the `dist/` folder as assets; no adapter is needed.
-// Docs: https://developers.cloudflare.com/workers/static-assets/
+// Cloudflare Workers static preview configuration.
+// IMPORTANT: The SaaS runtime uses Astro SSR (@astrojs/node standalone) plus
+// node:sqlite, pg, node:fs and node:dns/promises. Never point assets.directory
+// at "./dist", because that would expose "./dist/server/" as public files.
+// `npm run build` generates "./dist-cloudflare/" with safe static assets only.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "astrowind",
   "compatibility_date": "2026-09-01",
   "assets": {
-    "directory": "./dist",
+    "directory": "./dist-cloudflare",
+    "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
   },
 }

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import esbuild from 'esbuild';
 
-const files = ['production.test.ts', 'billing-safety.test.ts'];
+const files = ['production.test.ts', 'billing-safety.test.ts', 'cloudflare-preview.test.ts'];
 const outputFiles = files.map((name) => join(tmpdir(), `lancapage-${process.pid}-${name.replace('.ts', '.mjs')}`));
 try {
   for (const [index, file] of files.entries()) {

@@ -64,15 +64,20 @@ npm run start:prod
 
 Comandos disponíveis:
 
-| Comando              | Ação                                                                 |
-| :------------------- | :------------------------------------------------------------------- |
-| `npm run dev`        | Servidor de desenvolvimento em `http://localhost:4321`               |
-| `npm run build`      | Build SSR standalone em `./dist/server/entry.mjs`                    |
-| `npm run start:prod` | Inicia o servidor de produção standalone                             |
-| `npm run db:migrate` | Executa as migrations SQL no `DATABASE_URL` configurado              |
-| `npm test`           | Executa a suíte de testes automatizados (`tests/production.test.ts`) |
-| `npm run check`      | Executa `astro check`, ESLint e `prettier --check`                   |
-| `npm run fix`        | Aplica correções ESLint e formata com Prettier                       |
+| Comando                    | Ação                                                                        |
+| :------------------------- | :-------------------------------------------------------------------------- |
+| `npm run dev`              | Servidor de desenvolvimento em `http://localhost:4321`                      |
+| `npm run build`            | Build SSR standalone em `./dist/server/entry.mjs`                           |
+| `npm run build:cf-preview` | Gera `./dist-cloudflare/` seguro (sem `dist/server/`) para preview estático |
+| `npm run start:prod`       | Inicia o servidor de produção standalone                                    |
+| `npm run db:migrate`       | Executa as migrations SQL no `DATABASE_URL` configurado                     |
+| `npm test`                 | Executa a suíte de testes automatizados (`tests/*.test.ts`)                 |
+| `npm run check`            | Executa `astro check`, ESLint e `prettier --check`                          |
+| `npm run fix`              | Aplica correções ESLint e formata com Prettier                              |
+
+### Preview Cloudflare (`wrangler.jsonc`)
+
+Como a aplicação principal usa Astro SSR (`@astrojs/node` standalone) com `node:sqlite`, `pg`, `node:fs` e `node:dns/promises`, ela não pode ser servida diretamente pelo Worker estático do Cloudflare nem expor `./dist` inteiro (o que tornaria `./dist/server/` público). Por isso, `wrangler.jsonc` aponta exclusivamente para `./dist-cloudflare/`, gerado automaticamente ao final de `npm run build` via `scripts/build-cloudflare-preview.mjs` com página de status, `404.html`, `_headers` de segurança e apenas ativos estáticos prerenderizados seguros — sem `dist/server/`. As rotas dinâmicas (`/login`, `/dashboard`, `/checkout`, `/p/[slug]`, `/api/*`) exigem runtime Node.js SSR com PostgreSQL/SQLite.
 
 ### Docker Compose (App + PostgreSQL)
 

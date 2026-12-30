@@ -1,4 +1,5 @@
 dist
+dist-cloudflare
 node_modules
 .github
 .changeset
