@@ -1,0 +1,130 @@
+---
+import Layout from '~/layouts/PageLayout.astro';
+
+if (Astro.locals.user) {
+  return Astro.redirect('/dashboard');
+}
+
+const nextParam = Astro.url.searchParams.get('next') || '/dashboard';
+const safeNext = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/dashboard';
+
+const metadata = {
+  title: 'Entrar — LançaPage',
+  description: 'Acesse sua conta e gerencie landing pages, domínios, leads e assinaturas.',
+};
+---
+
+<Layout metadata={metadata}>
+  <section class="py-16 md:py-24 px-4 sm:px-6">
+    <div class="max-w-md mx-auto">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl p-8">
+        <div class="text-center mb-8">
+          <span
+            class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 mb-3"
+          >
+            Acesso seguro
+          </span>
+          <h1 class="text-2xl font-bold tracking-tight">Entrar na LançaPage</h1>
+          <p class="text-sm text-muted mt-2">Sessão HTTP-only revogável com proteção contra força bruta e CSRF.</p>
+        </div>
+
+        <div
+          id="login-error"
+          class="hidden mb-4 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 dark:border-rose-800 px-4 py-3 text-sm text-rose-700 dark:text-rose-200"
+        >
+        </div>
+
+        <form id="login-form" class="space-y-4" data-next={safeNext}>
+          <div>
+            <label for="email" class="block text-sm font-medium mb-1">E-mail</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="voce@suaempresa.com.br"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="password" class="block text-sm font-medium">Senha</label>
+              <a
+                href="/forgot-password"
+                class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+              >
+                Esqueci minha senha
+              </a>
+            </div>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="Sua senha"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <button
+            type="submit"
+            id="login-submit"
+            class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 text-sm transition cursor-pointer disabled:opacity-60"
+          >
+            Entrar no painel
+          </button>
+        </form>
+
+        <p class="mt-6 text-center text-sm text-muted">
+          Ainda não tem conta?
+          <a href="/register" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline ml-1">
+            Criar conta grátis
+          </a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    const form = document.getElementById('login-form');
+    const errorBox = document.getElementById('login-error');
+    const submitBtn = document.getElementById('login-submit');
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorBox.classList.add('hidden');
+      errorBox.textContent = '';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Entrando...';
+
+      const email = form.email.value.trim();
+      const password = form.password.value;
+      const next = form.getAttribute('data-next') || '/dashboard';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          errorBox.textContent = data.error || 'Não foi possível entrar. Verifique seus dados.';
+          errorBox.classList.remove('hidden');
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Entrar no painel';
+          return;
+        }
+        window.location.href = next;
+      } catch {
+        errorBox.textContent = 'Erro de conexão com o servidor. Tente novamente.';
+        errorBox.classList.remove('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Entrar no painel';
+      }
+    });
+  </script>
+</Layout>

@@ -1,0 +1,31 @@
+---
+import Layout from '~/layouts/PageLayout.astro';
+import HeroText from '~/components/widgets/HeroText.astro';
+import TemplateShowcase from '~/components/saas/TemplateShowcase.astro';
+import CallToAction from '~/components/widgets/CallToAction.astro';
+
+const metadata = {
+  title: 'Catálogo de Templates',
+  description:
+    'Explore os 6 templates de landing page da LançaPage para captação de leads, páginas de vendas, SaaS, produto e pré-lançamento.',
+};
+---
+
+<Layout metadata={metadata}>
+  <HeroText
+    tagline="Catálogo Oficial"
+    title="Templates pensados para converter desde o primeiro acesso"
+    subtitle="Filtre por objetivo de campanha, busque por palavra-chave e abra a prévia real antes de escolher seu plano ou compra avulsa."
+  />
+
+  <TemplateShowcase id="catalogo" tagline="" title="" subtitle="" showSearch />
+
+  <CallToAction
+    title="Não encontrou exatamente o que precisa?"
+    subtitle="No plano Agência ou via briefing personalizado, você pode adaptar qualquer estrutura ou exportar o código-fonte Astro."
+    actions={[
+      { variant: 'primary', text: 'Solicitar via checkout demo', href: '/checkout' },
+      { variant: 'secondary', text: 'Falar com o time', href: '/contact' },
+    ]}
+  />
+</Layout>

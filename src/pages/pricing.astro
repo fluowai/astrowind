@@ -3,273 +3,191 @@ import Layout from '~/layouts/PageLayout.astro';
 import HeroText from '~/components/widgets/HeroText.astro';
 import Prices from '~/components/widgets/Pricing.astro';
 import Comparison from '~/components/widgets/Comparison.astro';
-import FAQs from '~/components/widgets/FAQs.astro';
-import Steps from '~/components/widgets/Steps.astro';
 import Features3 from '~/components/widgets/Features3.astro';
+import Steps from '~/components/widgets/Steps.astro';
+import FAQs from '~/components/widgets/FAQs.astro';
 import CallToAction from '~/components/widgets/CallToAction.astro';
 
+import { PLANS, SAAS_FAQS } from '~/data/saas';
+
 const metadata = {
-  title: 'Pricing',
+  title: 'Planos e Preços',
   description:
-    'Pricing page demo built with AstroWind: tiered plans, feature comparison, steps and FAQs styled with Tailwind CSS.',
+    'Compare os planos Starter, Pro e Agência da LançaPage em reais (R$). Assinatura mensal, anual com desconto ou compra avulsa de landing page.',
 };
+
+const pricingCards = PLANS.map((plan) => ({
+  title: plan.title,
+  subtitle: plan.subtitle,
+  price: {
+    monthly: plan.priceMonthly.toLocaleString('pt-BR'),
+    yearly: plan.priceYearly.toLocaleString('pt-BR'),
+  },
+  period: { monthly: 'por mês', yearly: 'por ano' },
+  note: plan.note,
+  highlight: plan.highlight,
+  hasRibbon: plan.hasRibbon,
+  ribbonTitle: plan.ribbonTitle,
+  items: plan.features.map((description) => ({ description })),
+  callToAction: {
+    text: plan.ctaText,
+    href: `/checkout?plan=${plan.id}&billing=monthly`,
+  },
+}));
 ---
 
 <Layout metadata={metadata}>
-  <!-- HeroText Widget ******************* -->
-
   <HeroText
-    tagline="Pricing"
-    title="Stellar Pricing for Every Journey"
-    subtitle="Choose the perfect plan that aligns with your cosmic goals."
+    tagline="Planos e Preços"
+    title="Planos e preços de landing pages"
+    subtitle="Compare os valores dos ciclos mensal e anual ou consulte os preços dos templates avulsos."
   />
-
-  <!-- Pricing Widget ******************* -->
 
   <Prices
-    title="Our prices"
-    subtitle="Only pay for what you need"
-    prices={[
-      {
-        title: 'basic',
-        subtitle: 'Optimal choice for personal use',
-        price: { monthly: 29, yearly: 290 },
-        period: { monthly: 'per month', yearly: 'per year' },
-        items: [
-          {
-            description: 'Etiam in libero, et volutpat',
-          },
-          {
-            description: 'Aenean ac nunc dolor tristique',
-          },
-          {
-            description: 'Cras scelerisque accumsan lib',
-          },
-          {
-            description: 'In hac habitasse',
-          },
-        ],
-        callToAction: {
-          text: 'Get started',
-          href: '#',
-        },
-      },
-      {
-        title: 'standard',
-        subtitle: 'Optimal choice for small teams',
-        price: { monthly: 69, yearly: 690 },
-        period: { monthly: 'per month', yearly: 'per year' },
-        note: 'Two months free on the yearly plan',
-        highlight: true,
-        items: [
-          {
-            description: 'Proin vel laoreet',
-          },
-          {
-            description: 'Ut efficitur habitasse egestas',
-          },
-          {
-            description: 'Volutpat hac curabitur',
-          },
-          {
-            description: 'Pellentesque blandit ut nibh',
-          },
-          {
-            description: 'Donec fringilla sem',
-          },
-        ],
-        callToAction: {
-          text: 'Get started',
-          href: '#',
-        },
-        hasRibbon: true,
-        ribbonTitle: 'popular',
-      },
-      {
-        title: 'premium',
-        subtitle: 'Optimal choice for companies',
-        price: { monthly: 199, yearly: 1990 },
-        period: { monthly: 'per month', yearly: 'per year' },
-        items: [
-          {
-            description: 'Curabitur suscipit risus',
-          },
-          {
-            description: 'Aliquam habitasse malesuada',
-          },
-          {
-            description: 'Suspendisse sit amet blandit',
-          },
-          {
-            description: 'Suspendisse auctor blandit dui',
-          },
-        ],
-        callToAction: {
-          text: 'Get started',
-          href: '#',
-        },
-      },
-    ]}
+    id="planos"
+    title="Escolha seu plano"
+    subtitle="Valores em reais. A disponibilidade de cobrança depende da configuração do gateway no ambiente."
+    currency="R$"
+    billingLabels={{ monthly: 'Mensal', yearly: 'Anual' }}
+    prices={pricingCards}
   />
-
-  <!-- Comparison Widget ************ -->
 
   <Comparison
-    id="compare"
-    tagline="Compare plans"
-    title="Everything in each plan"
-    subtitle="The full feature matrix. Highlighted column: the plan most teams pick."
-    firstColumnLabel="Features"
+    id="comparativo"
+    tagline="Compare em detalhes"
+    title="O que está incluso em cada plano"
+    subtitle="Compare os limites e recursos descritos para cada plano."
+    firstColumnLabel="Recurso"
     columns={[
-      { title: 'Basic', subtitle: '$29 / month', callToAction: { text: 'Get started', href: '/contact' } },
+      { title: 'Starter', subtitle: 'R$ 97 / mês', callToAction: { text: 'Escolher', href: '/checkout?plan=starter' } },
       {
-        title: 'Standard',
-        subtitle: '$69 / month',
+        title: 'Pro',
+        subtitle: 'R$ 197 / mês',
         highlight: true,
-        callToAction: { text: 'Get started', href: '/contact' },
+        callToAction: { text: 'Assinar Pro', href: '/checkout?plan=pro' },
       },
-      { title: 'Premium', subtitle: '$199 / month', callToAction: { text: 'Talk to us', href: '/contact' } },
+      {
+        title: 'Agência',
+        subtitle: 'R$ 497 / mês',
+        callToAction: { text: 'Assinar Agência', href: '/checkout?plan=agencia' },
+      },
     ]}
     rows={[
-      { group: 'Core', label: 'Pages', values: ['Unlimited', 'Unlimited', 'Unlimited'] },
-      { group: 'Core', label: 'Projects', values: ['1', '5', 'Unlimited'] },
-      { group: 'Core', label: 'Team members', values: ['1', '5', '25'] },
-      { group: 'Core', label: 'Custom domain', values: [true, true, true] },
-      { group: 'Support', label: 'Email support', values: [true, true, true] },
+      { group: 'Páginas & Domínio', label: 'Landing pages ativas', values: ['1', '5', 'Ilimitadas'] },
+      { group: 'Páginas & Domínio', label: 'Subdomínio .lancapage.com.br', values: [true, true, true] },
       {
-        group: 'Support',
-        label: 'Priority support',
-        description: 'Response within one business day',
-        values: [false, true, true],
+        group: 'Páginas & Domínio',
+        label: 'Domínio próprio',
+        values: [false, 'Conforme configuração', 'Conforme configuração'],
       },
-      { group: 'Support', label: 'Dedicated manager', values: [false, false, true] },
-      { group: 'Extras', label: 'Analytics dashboard', values: [false, true, true] },
-      { group: 'Extras', label: 'Single sign-on (SSO)', values: [false, false, true] },
-      { group: 'Extras', label: 'Audit log', values: [false, false, '90 days'] },
+      {
+        group: 'Páginas & Domínio',
+        label: 'Catálogo de templates',
+        values: ['3 essenciais', 'Todos os 6', 'Todos + futuros'],
+      },
+      {
+        group: 'Conversão & Vendas',
+        label: 'Captura de leads e WhatsApp',
+        values: ['Conforme configuração', 'Conforme configuração', 'Conforme configuração'],
+      },
+      {
+        group: 'Conversão & Vendas',
+        label: 'Checkout Pix / Cartão / Boleto',
+        description: 'Via credenciais configuradas no .env (Stripe, Mercado Pago ou Asaas)',
+        values: [false, 'Credenciais necessárias', 'Credenciais necessárias'],
+      },
+      {
+        group: 'Conversão & Vendas',
+        label: 'Configuração de pixel/analytics em 1 clique',
+        values: [false, false, false],
+      },
+      { group: 'Conversão & Vendas', label: 'Ferramenta de testes A/B', values: [false, false, false] },
+      { group: 'Agência & Código', label: 'Painel white-label', values: [false, false, false] },
+      {
+        group: 'Agência & Código',
+        label: 'Membros na equipe',
+        values: ['Não especificado', 'Não especificado', 'Não especificado'],
+      },
+      { group: 'Agência & Código', label: 'Exportação de código pelo painel', values: [false, false, false] },
+      {
+        group: 'Suporte',
+        label: 'Atendimento / SLA',
+        values: ['Não especificado', 'Não especificado', 'SLA não confirmado'],
+      },
     ]}
   />
 
-  <!-- Features3 Widget ************** -->
-
   <Features3
-    title="Price-related features"
-    subtitle="Discover the advantages of choosing our plans"
+    title="Informações sobre as opções de contratação"
+    subtitle="Confira os limites e as condições de cada opção antes de contratar."
     columns={2}
     items={[
       {
-        title: 'Tiered Pricing Plans',
-        description: 'Choose from a range of pricing plans designed to accommodate different budgets and requirements.',
-        icon: 'tabler:stairs',
+        title: 'Compra avulsa disponível',
+        description: 'Prefere não assinar agora? Escolha qualquer template a partir de R$ 199 no checkout.',
+        icon: 'tabler:shopping-bag',
       },
       {
-        title: 'Transparent Pricing',
-        description: 'Clearly displayed pricing details for each plan, with no hidden costs or unexpected charges.',
-        icon: 'tabler:flip-vertical',
+        title: 'Publicação e hospedagem',
+        description: 'A hospedagem e o desempenho dependem da configuração e do provedor utilizados.',
+        icon: 'tabler:rocket',
       },
       {
-        title: 'Secure Payment Methods',
-        description: 'Secure payment gateways to protect your financial information during transactions.',
+        title: 'Configuração de integrações',
+        description: 'Integrações externas exigem credenciais e configuração adequadas no ambiente de implantação.',
         icon: 'tabler:shield-lock',
       },
       {
-        title: 'Instant Access',
-        description: `Immediate access to your chosen plan's features and templates upon subscription.`,
-        icon: 'tabler:accessible',
-      },
-      {
-        title: 'Upgrade Value',
-        description: 'Upgrade to higher-tier plans to unlock more features and benefits for an enhanced experience.',
-        icon: 'tabler:chevrons-up',
-      },
-      {
-        title: '24H support',
-        description: 'Questions answered via live chat, email or phone, every calendar day.',
-        icon: 'tabler:headset',
+        title: 'Ciclos de cobrança',
+        description: 'Consulte as condições aplicáveis ao plano e ao ciclo de cobrança escolhido.',
+        icon: 'tabler:arrows-exchange',
       },
     ]}
     classes={{ container: 'max-w-5xl' }}
   />
 
-  <!-- Steps Widget ****************** -->
-
   <Steps
-    title="A guided journey from plans to creativity"
-    tagline="simplified process"
+    title="Como contratar ou testar agora"
+    tagline="Fluxo simplificado"
     isReversed={true}
     items={[
       {
-        title: 'Pick a plan',
-        description: 'Compare the three plans and choose the one that fits your project.',
+        title: 'Selecione o plano ou template',
+        description: 'Compare as opções acima ou escolha um modelo avulso no catálogo.',
         icon: 'tabler:number-1',
       },
       {
-        title: 'Create your account',
-        description: 'Sign up or log in. It takes a minute and you only do it once.',
+        title: 'Envie seu briefing',
+        description: 'Preencha os dados solicitados no fluxo de contratação.',
         icon: 'tabler:number-2',
       },
       {
-        title: 'Pay securely',
-        description: 'Enter your payment details, review the order and confirm.',
+        title: 'Confira as opções de pagamento',
+        description:
+          'O processamento real exige gateway habilitado e credenciais válidas no ambiente; confirme antes de concluir.',
         icon: 'tabler:number-3',
       },
       {
-        title: 'Download and build',
-        description: 'Get the template and start editing right away.',
+        title: 'Consulte os recursos do ambiente',
+        description:
+          'As opções de gerenciamento, domínio e publicação dependem dos recursos habilitados na implantação.',
         icon: 'tabler:number-4',
       },
     ]}
     image={{
-      src: 'https://images.unsplash.com/photo-1536816579748-4ecb3f03d72a?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=987&q=80',
-      alt: 'Steps image',
+      src: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=1200&q=80',
+      alt: 'Reunião de planejamento comercial e lançamento digital',
     }}
   />
 
-  <!-- FAQs Widget ******************* -->
-
-  <FAQs
-    title="Pricing FAQs"
-    subtitle="Choosing the right plan is important, and we're here to answer your questions. If you have queries about our pricing options, you're in the right place."
-    columns={1}
-    items={[
-      {
-        title: 'Do the plans come with customer support?',
-        description:
-          'Absolutely, all plans include access to our dedicated customer support to assist you with any queries or concerns.',
-      },
-      {
-        title: 'Is there a trial period for the different plans?',
-        description:
-          "Unfortunately, we don't offer trial periods for the plans. However, you can check out our demo section to preview the quality of our templates.",
-      },
-      {
-        title: 'Can I switch between plans?',
-        description:
-          'Certainly! You can easily upgrade or downgrade your plan, at any time, to find the one that best suits your evolving requirements.',
-      },
-      {
-        title: 'What payment methods do you accept?',
-        description:
-          'We accept major credit cards and online payment methods to ensure a convenient and secure transaction process.',
-      },
-      {
-        title: 'Are there any hidden fees beyond the displayed cost?',
-        description:
-          'No, the subscription cost covers all the features and templates listed under each plan. There are no hidden fees or extra charges.',
-      },
-    ]}
-  />
-
-  <!-- CallToAction Widget *********** -->
+  <FAQs title="Perguntas frequentes sobre planos" columns={1} items={SAAS_FAQS} />
 
   <CallToAction
-    title="Ready to boost your projects?"
-    subtitle="Join our community of satisfied customers who have transformed their work with our templates."
+    title="Quer ver um template funcionando agora?"
+    subtitle="Explore as demonstrações disponíveis e confira as opções de contratação."
     actions={[
-      {
-        variant: 'primary',
-        text: 'Get started now',
-        href: '/',
-      },
+      { variant: 'primary', text: 'Ir para o checkout', href: '/checkout' },
+      { variant: 'secondary', text: 'Ver templates', href: '/templates' },
     ]}
   />
 </Layout>

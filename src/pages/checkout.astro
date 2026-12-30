@@ -1,0 +1,466 @@
+---
+import Layout from '~/layouts/PageLayout.astro';
+import { PLANS, TEMPLATES, formatBRL } from '~/data/saas';
+import { getProvidersStatus } from '~/lib/server/env';
+
+const providers = getProvidersStatus().filter((p) => p.id === 'stripe' || p.id === 'mercadopago' || p.id === 'asaas');
+const initialPlan = Astro.url.searchParams.get('plan') || 'pro';
+const initialCycle =
+  Astro.url.searchParams.get('cycle') === 'yearly' || Astro.url.searchParams.get('billing') === 'yearly'
+    ? 'yearly'
+    : 'monthly';
+const initialTemplate = Astro.url.searchParams.get('template') || '';
+const initialMode = Astro.url.searchParams.get('mode') === 'template' || initialTemplate ? 'template' : 'subscription';
+const user = Astro.locals.user;
+const csrfToken = Astro.locals.csrfToken || '';
+
+const metadata = {
+  title: 'Checkout — LançaPage',
+  description: 'Inicie sua assinatura ou aquisição de template com gateways reais (Stripe, Mercado Pago ou Asaas).',
+};
+---
+
+<Layout metadata={metadata}>
+  <section class="py-12 md:py-16 px-4 sm:px-6 max-w-6xl mx-auto">
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <span
+          class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 mb-2"
+        >
+          Billing plugável em modo produção
+        </span>
+        <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight">Finalizar pedido</h1>
+        <p class="text-muted mt-1 text-sm md:text-base">
+          Pedidos gravados no banco de dados e cobrados via API real do gateway configurado — nenhuma cobrança é
+          simulada.
+        </p>
+      </div>
+      {
+        !user ? (
+          <div class="flex items-center gap-2">
+            <a
+              href={`/login?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`}
+              class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              Entrar
+            </a>
+            <a
+              href={`/register?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`}
+              class="rounded-xl bg-indigo-600 text-white px-4 py-2 text-sm font-semibold hover:bg-indigo-700"
+            >
+              Criar conta
+            </a>
+          </div>
+        ) : (
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-xs">
+            Logado como <strong>{user.email}</strong>
+          </div>
+        )
+      }
+    </div>
+
+    <div class="grid lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-7 space-y-6">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm">
+          <h2 class="text-lg font-bold mb-4">Status dos gateways neste ambiente</h2>
+          <div class="grid sm:grid-cols-3 gap-3">
+            {
+              providers.map((p) => (
+                <div
+                  class={`rounded-xl border p-3 text-xs ${p.configured ? 'border-emerald-300 bg-emerald-50/70 dark:bg-emerald-950/30 dark:border-emerald-800' : 'border-amber-200 bg-amber-50/70 dark:bg-amber-950/20 dark:border-amber-800/70'}`}
+                >
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="font-bold text-slate-900 dark:text-white">{p.id.toUpperCase()}</span>
+                    <span
+                      class={`px-2 py-0.5 rounded-full font-semibold ${p.configured ? 'bg-emerald-600 text-white' : 'bg-amber-500/20 text-amber-800 dark:text-amber-200'}`}
+                    >
+                      {p.configured ? 'Ativo' : 'Aguardando chaves'}
+                    </span>
+                  </div>
+                  {!p.configured && (
+                    <p class="text-[11px] text-amber-900/80 dark:text-amber-200/80 break-words">
+                      {p.missingEnvKeys.join(', ')}
+                    </p>
+                  )}
+                </div>
+              ))
+            }
+          </div>
+        </div>
+
+        <form
+          id="checkout-form"
+          class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 md:p-8 shadow-sm space-y-6"
+          data-csrf={csrfToken}
+          data-authenticated={user ? '1' : '0'}
+        >
+          <div id="checkout-alert" class="hidden rounded-xl border px-4 py-3 text-sm"></div>
+
+          <div>
+            <label class="block text-sm font-semibold mb-2">Modalidade</label>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <label
+                class="flex items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 p-3 cursor-pointer"
+              >
+                <input type="radio" name="mode" value="subscription" checked={initialMode === 'subscription'} />
+                <span class="text-sm font-medium">Assinatura SaaS</span>
+              </label>
+              <label
+                class="flex items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 p-3 cursor-pointer"
+              >
+                <input type="radio" name="mode" value="template" checked={initialMode === 'template'} />
+                <span class="text-sm font-medium">Template avulso</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="plan-fields" class={initialMode === 'template' ? 'hidden space-y-4' : 'space-y-4'}>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label for="planId" class="block text-sm font-medium mb-1">Plano</label>
+                <select
+                  id="planId"
+                  name="planId"
+                  class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+                >
+                  {
+                    PLANS.map((p) => (
+                      <option value={p.id} selected={p.id === initialPlan}>
+                        {p.title} ({formatBRL(p.priceMonthly)}/mês)
+                      </option>
+                    ))
+                  }
+                </select>
+              </div>
+              <div>
+                <label for="billingCycle" class="block text-sm font-medium mb-1">Ciclo</label>
+                <select
+                  id="billingCycle"
+                  name="billingCycle"
+                  class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+                >
+                  <option value="monthly" selected={initialCycle === 'monthly'}>Mensal</option>
+                  <option value="yearly" selected={initialCycle === 'yearly'}>Anual (2 meses grátis)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="template-fields" class={initialMode === 'template' ? 'space-y-4' : 'hidden space-y-4'}>
+            <div>
+              <label for="templateSlug" class="block text-sm font-medium mb-1">Template avulso</label>
+              <select
+                id="templateSlug"
+                name="templateSlug"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+              >
+                {
+                  TEMPLATES.map((t) => (
+                    <option value={t.slug} selected={t.slug === (initialTemplate || TEMPLATES[0].slug)}>
+                      {t.title} — {formatBRL(t.standalonePrice)}
+                    </option>
+                  ))
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label for="provider" class="block text-sm font-medium mb-1">Gateway</label>
+              <select
+                id="provider"
+                name="provider"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+              >
+                <option value="mercadopago">Mercado Pago (Pix / Cartão)</option>
+                <option value="asaas">Asaas (Pix / Boleto / Cartão)</option>
+                <option value="stripe">Stripe Billing (Cartão / Recorrência)</option>
+              </select>
+            </div>
+            <div>
+              <label for="paymentMethod" class="block text-sm font-medium mb-1">Forma de pagamento</label>
+              <select
+                id="paymentMethod"
+                name="paymentMethod"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+              >
+                <option value="pix">Pix</option>
+                <option value="card">Cartão de crédito</option>
+                <option value="boleto">Boleto</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label for="projectName" class="block text-sm font-medium mb-1">Nome do projeto / empresa</label>
+              <input
+                id="projectName"
+                name="projectName"
+                type="text"
+                required
+                minlength="2"
+                placeholder="Ex.: Campanha Clínica Viva"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+            <div>
+              <label for="desiredDomain" class="block text-sm font-medium mb-1">Domínio desejado (opcional)</label>
+              <input
+                id="desiredDomain"
+                name="desiredDomain"
+                type="text"
+                placeholder="ofertas.suaempresa.com.br"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label for="whatsapp" class="block text-sm font-medium mb-1">WhatsApp comercial (opcional)</label>
+              <input
+                id="whatsapp"
+                name="whatsapp"
+                type="tel"
+                placeholder="(11) 99999-9999"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+            <div>
+              <label for="notes" class="block text-sm font-medium mb-1">Objetivo da página (opcional)</label>
+              <input
+                id="notes"
+                name="notes"
+                type="text"
+                placeholder="Ex.: captar leads de tráfego pago"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+          </div>
+
+          {
+            !user ? (
+              <a
+                href={`/login?next=${encodeURIComponent('/checkout' + Astro.url.search)}`}
+                class="block text-center w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-5 text-sm transition"
+              >
+                Fazer login ou criar conta para iniciar checkout
+              </a>
+            ) : (
+              <button
+                type="submit"
+                id="checkout-submit"
+                class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-5 text-sm transition cursor-pointer disabled:opacity-60"
+              >
+                Criar pedido e abrir checkout real
+              </button>
+            )
+          }
+        </form>
+
+        <div
+          id="checkout-result"
+          class="hidden rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-6 space-y-3"
+        >
+        </div>
+      </div>
+
+      <aside class="lg:col-span-5">
+        <div
+          class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm sticky top-24 space-y-4"
+        >
+          <h2 class="text-lg font-bold">Resumo do pedido</h2>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-950 p-4 space-y-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-muted">Item</span>
+              <strong id="summary-item">—</strong>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-muted">Cobrança</span>
+              <span id="summary-cycle">—</span>
+            </div>
+            <div class="flex justify-between pt-2 border-t border-slate-200 dark:border-slate-800 text-base">
+              <span class="font-semibold">Total</span>
+              <strong id="summary-total" class="text-indigo-600 dark:text-indigo-400">—</strong>
+            </div>
+          </div>
+
+          <ul class="space-y-2 text-xs text-muted">
+            <li>• Preço sempre recalculado no servidor (o navegador nunca define o valor cobrado).</li>
+            <li>• Webhooks com verificação criptográfica de assinatura e idempotência por <code>event_id</code>.</li>
+            <li>
+              • Quando faltam chaves reais do gateway, o servidor retorna HTTP <code>503 NOT_CONFIGURED</code> sem simular
+              aprovação.
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script
+    is:inline
+    define:vars={{
+      PLANS_DATA: PLANS.map((p) => ({
+        id: p.id,
+        title: p.title,
+        priceMonthly: p.priceMonthly,
+        priceYearly: p.priceYearly,
+      })),
+      TEMPLATES_DATA: TEMPLATES.map((t) => ({
+        slug: t.slug,
+        title: t.title,
+        standalonePrice: t.standalonePrice,
+      })),
+    }}
+  >
+    const form = document.getElementById('checkout-form');
+    const planFields = document.getElementById('plan-fields');
+    const templateFields = document.getElementById('template-fields');
+    const alertBox = document.getElementById('checkout-alert');
+    const resultBox = document.getElementById('checkout-result');
+    const submitBtn = document.getElementById('checkout-submit');
+
+    function brl(v) {
+      return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+    }
+
+    function getCookie(name) {
+      const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    function updateSummary() {
+      const mode = form.querySelector('input[name="mode"]:checked')?.value || 'subscription';
+      if (mode === 'template') {
+        planFields.classList.add('hidden');
+        templateFields.classList.remove('hidden');
+        const slug = document.getElementById('templateSlug').value;
+        const tpl = TEMPLATES_DATA.find((t) => t.slug === slug) || TEMPLATES_DATA[0];
+        document.getElementById('summary-item').textContent = `Template ${tpl.title}`;
+        document.getElementById('summary-cycle').textContent = 'Pagamento único';
+        document.getElementById('summary-total').textContent = brl(tpl.standalonePrice);
+      } else {
+        planFields.classList.remove('hidden');
+        templateFields.classList.add('hidden');
+        const pid = document.getElementById('planId').value;
+        const cycle = document.getElementById('billingCycle').value;
+        const plan = PLANS_DATA.find((p) => p.id === pid) || PLANS_DATA[0];
+        document.getElementById('summary-item').textContent = `Plano ${plan.title}`;
+        document.getElementById('summary-cycle').textContent = cycle === 'yearly' ? 'Anual' : 'Mensal';
+        document.getElementById('summary-total').textContent = brl(
+          cycle === 'yearly' ? plan.priceYearly : plan.priceMonthly
+        );
+      }
+    }
+
+    form?.querySelectorAll('input[name="mode"], select').forEach((el) => el.addEventListener('change', updateSummary));
+    updateSummary();
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (form.getAttribute('data-authenticated') !== '1') return;
+
+      alertBox.className = 'hidden';
+      resultBox.className = 'hidden';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Conectando ao gateway...';
+
+      const mode = form.querySelector('input[name="mode"]:checked')?.value || 'subscription';
+      const csrf = getCookie('lp_csrf') || form.getAttribute('data-csrf') || '';
+      const payload = {
+        mode,
+        planId: mode === 'subscription' ? document.getElementById('planId').value : undefined,
+        billingCycle: mode === 'subscription' ? document.getElementById('billingCycle').value : undefined,
+        templateSlug: mode === 'template' ? document.getElementById('templateSlug').value : undefined,
+        provider: document.getElementById('provider').value,
+        paymentMethod: document.getElementById('paymentMethod').value,
+        projectName: document.getElementById('projectName').value.trim(),
+        desiredDomain: document.getElementById('desiredDomain').value.trim() || undefined,
+        whatsapp: document.getElementById('whatsapp').value.trim() || undefined,
+        notes: document.getElementById('notes').value.trim() || undefined,
+      };
+
+      try {
+        const res = await fetch('/api/billing/checkout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrf,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          alertBox.textContent =
+            data.error ||
+            (data.code === 'NOT_CONFIGURED' || res.status === 503
+              ? `Gateway não configurado neste ambiente (${(data.missingEnvKeys || []).join(', ') || 'credenciais ausentes'}). Nenhuma cobrança foi criada.`
+              : `Erro HTTP ${res.status}`);
+          alertBox.className =
+            res.status === 503
+              ? 'rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-4 py-3 text-sm text-amber-900 dark:text-amber-200'
+              : 'rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 dark:border-rose-800 px-4 py-3 text-sm text-rose-700 dark:text-rose-200';
+          return;
+        }
+
+        const ord = data.order;
+        if (!ord || !ord.orderCode || !ord.provider || !Number.isFinite(Number(ord.amountCents))) {
+          throw new Error('Resposta inválida do checkout.');
+        }
+        resultBox.textContent = '';
+        const h = document.createElement('h3');
+        h.className = 'font-bold text-lg text-emerald-900 dark:text-emerald-200';
+        h.textContent = `Pedido ${ord.orderCode} criado (${ord.provider.toUpperCase()})`;
+        const p = document.createElement('p');
+        p.className = 'text-sm';
+        p.textContent = `Status: ${ord.status} · Valor: ${brl(ord.amountCents / 100)}`;
+        resultBox.appendChild(h);
+        resultBox.appendChild(p);
+
+        if (ord.checkoutUrl) {
+          let safeCheckoutUrl;
+          try {
+            const parsedUrl = new URL(ord.checkoutUrl, window.location.origin);
+            if (parsedUrl.protocol === 'https:') safeCheckoutUrl = parsedUrl.href;
+          } catch {
+            safeCheckoutUrl = undefined;
+          }
+          if (safeCheckoutUrl) {
+            const a = document.createElement('a');
+            a.href = safeCheckoutUrl;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.className =
+              'inline-flex items-center rounded-xl bg-emerald-600 text-white px-4 py-2 text-sm font-semibold hover:bg-emerald-700';
+            a.textContent = 'Abrir página segura de pagamento';
+            resultBox.appendChild(a);
+          }
+        }
+        if (ord.pixCopyPaste) {
+          const code = document.createElement('textarea');
+          code.readOnly = true;
+          code.rows = 3;
+          code.value = ord.pixCopyPaste;
+          code.className = 'w-full rounded-xl border p-2 text-xs font-mono bg-white dark:bg-slate-900';
+          resultBox.appendChild(code);
+        }
+        resultBox.className =
+          'rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-6 space-y-3';
+      } catch (error) {
+        alertBox.textContent =
+          error instanceof Error && error.message.startsWith('Resposta inválida')
+            ? error.message
+            : 'Erro de conexão com o servidor.';
+        alertBox.className =
+          'rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 dark:border-rose-800 px-4 py-3 text-sm text-rose-700 dark:text-rose-200';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Criar pedido e abrir checkout real';
+      }
+    });
+  </script>
+</Layout>
