@@ -7,6 +7,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "astrowind",
   "compatibility_date": "2026-09-01",
+  "previews": {},
   "assets": {
     "directory": "./dist-cloudflare",
     "html_handling": "auto-trailing-slash",

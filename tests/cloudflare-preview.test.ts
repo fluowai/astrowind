@@ -14,9 +14,13 @@ describe('configuração segura do preview Cloudflare', () => {
   it('wrangler.jsonc aponta para ./dist-cloudflare e nunca para ./dist', () => {
     const raw = readFileSync(resolve('wrangler.jsonc'), 'utf8');
     const parsed = JSON.parse(stripJsoncComments(raw)) as {
+      previews?: Record<string, unknown>;
       assets?: { directory?: string; not_found_handling?: string };
     };
 
+    assert.equal(typeof parsed.previews, 'object', 'wrangler.jsonc deve conter o bloco previews');
+    assert.notEqual(parsed.previews, null, 'bloco previews não deve ser nulo');
+    assert.ok(!Array.isArray(parsed.previews), 'bloco previews deve ser um objeto');
     assert.equal(parsed.assets?.directory, './dist-cloudflare');
     assert.equal(parsed.assets?.not_found_handling, '404-page');
     assert.notEqual(parsed.assets?.directory, './dist');
