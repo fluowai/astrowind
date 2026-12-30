@@ -53,8 +53,8 @@ export const headerData = {
     },
   ],
   actions: [
-    { text: 'Entrar', href: getPermalink('/dashboard'), variant: 'secondary' as const },
-    { text: 'Criar página', href: getPermalink('/checkout'), variant: 'primary' as const },
+    { text: 'Entrar', href: getPermalink('/login'), variant: 'secondary' as const },
+    { text: 'Criar conta', href: getPermalink('/register'), variant: 'primary' as const },
   ],
 };
 
@@ -67,7 +67,7 @@ export const footerData = {
         { text: 'Como funciona', href: getPermalink('/#como-funciona') },
         { text: 'Planos e preços', href: getPermalink('/pricing') },
         { text: 'Painel do cliente', href: getPermalink('/dashboard') },
-        { text: 'Checkout demo', href: getPermalink('/checkout') },
+        { text: 'Checkout', href: getPermalink('/checkout') },
       ],
     },
     {
@@ -108,6 +108,6 @@ export const footerData = {
     { ariaLabel: 'GitHub', icon: 'tabler:brand-github', href: 'https://github.com/fluowai/astrowind' },
   ],
   footNote: `
-    © 2026 <strong class="font-semibold text-heading">LançaPage</strong> · Construído sobre Astro v7 + Tailwind CSS v4 (base MIT). Fluxos de pagamento e painel em modo demonstração local.
+    © 2026 <strong class="font-semibold text-heading">LançaPage</strong> · SaaS de Landing Pages em Astro v7 SSR + Tailwind CSS v4 (base MIT).
   `,
 };

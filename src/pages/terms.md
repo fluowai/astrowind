@@ -5,40 +5,38 @@ layout: '~/layouts/MarkdownLayout.astro'
 
 _Última atualização_: 30 de dezembro de 2026
 
-> **Aviso de modo demonstração.** Este documento é um modelo base em português brasileiro entregue junto com a aplicação **LançaPage**. Ele deve ser revisado por assessoria jurídica antes da entrada em produção e cobrança real de clientes.
+> **Nota de governança.** Este documento é um modelo base em português brasileiro para a plataforma **LançaPage**. Ele deve ser revisado por assessoria jurídica com os dados da empresa operadora antes da ativação de cobranças públicas.
 
-Estes Termos de Uso regulam o acesso e a utilização da plataforma **LançaPage**, um SaaS voltado para criação, gestão e comercialização de landing pages de alta conversão.
+Estes Termos de Uso regulam o acesso e a utilização da plataforma **LançaPage**, um SaaS multi-tenant para criação, versionamento, publicação e comercialização de landing pages.
 
 ## 1. Objeto do serviço
 
 A **LançaPage** disponibiliza:
 
 - catálogo de templates de landing pages otimizados para performance, SEO e conversão;
-- fluxo de contratação e briefing para planos recorrentes (**Starter**, **Pro** e **Agência**) ou compra avulsa de template;
-- painel de gestão de páginas, acompanhamento de pedidos/briefings e status de integrações.
+- painel multi-tenant (`/dashboard`) com autenticação real, controle de acesso por papéis (`owner`, `admin`, `member`), versionamento, publicação/despublicação, rollback e captura de leads;
+- gerenciamento de domínios customizados com verificação DNS (TXT + CNAME);
+- fluxo de contratação para planos recorrentes (**Starter**, **Pro** e **Agência**) ou compra avulsa de template via gateways plugáveis (**Stripe**, **Mercado Pago** ou **Asaas**).
 
-No modo demonstração (`PUBLIC_CHECKOUT_MODE=demo`), pedidos, briefings e páginas criadas ficam armazenados exclusivamente no `localStorage` do navegador do usuário. Nenhuma cobrança financeira é processada.
+## 2. Planos, pagamentos e webhooks
 
-## 2. Planos, pagamentos e cancelamento
+Os valores exibidos na plataforma estão em Reais (BRL) e seguem as condições apresentadas em [Planos](/pricing) e [Checkout](/checkout). O valor final de cada pedido é sempre recalculado no servidor.
 
-Os valores exibidos na plataforma estão em Reais (BRL) e seguem as condições apresentadas na página de [Planos](/pricing) e no [Checkout](/checkout).
-
-- **Assinaturas mensais e anuais**: a cobrança real exige implementação de gateway no servidor; o ciclo de cobrança e as regras de cancelamento deverão constar do contrato comercial antes do lançamento.
-- **Templates avulsos**: concedem direito de uso do modelo escolhido conforme o escopo do pedido e do briefing enviado.
-- **Ambiente de demonstração**: pedidos gerados localmente recebem código identificador no formato `LP-2026-XXXX` apenas para simulação de fluxo.
+- **Aprovação real**: direitos de plano e publicação só são liberados após confirmação via webhook assinado pelo gateway configurado no servidor. Quando as credenciais do gateway não estão configuradas no ambiente, o checkout retorna HTTP `503 NOT_CONFIGURED` sem aprovar pedidos.
+- **Cancelamento**: regras comerciais de renovação, estorno e cancelamento devem ser detalhadas conforme contrato e política do gateway adotado antes do lançamento público.
 
 ## 3. Conteúdo e responsabilidade do cliente
 
-Ao enviar briefing, textos, imagens ou marcas para a criação de landing pages, o usuário declara possuir direitos de uso sobre esses materiais e compromete-se a não publicar conteúdo ilícito, enganoso ou que viole direitos de terceiros.
+O usuário declara possuir direitos de uso sobre os textos, marcas e materiais publicados em suas landing pages e compromete-se a não veicular conteúdo ilícito, enganoso ou que viole direitos de terceiros.
 
 ## 4. Propriedade intelectual
 
-Os componentes originais do repositório base (AstroWind) mantêm sua licença MIT. A identidade visual, copywriting e configurações customizadas do SaaS **LançaPage** podem ser adaptadas pela operação responsável antes do lançamento comercial.
+Os componentes originais do repositório base (AstroWind) mantêm sua licença MIT. A identidade visual, copywriting e código SaaS customizado podem ser mantidos ou licenciados pela operação responsável.
 
-## 5. Disponibilidade e limitações
+## 5. Disponibilidade e suporte
 
-O serviço é disponibilizado no estado em que se encontra durante a fase de configuração e homologação. Antes de ir a produção, implemente pagamentos, banco de dados, autenticação e comunicação reais, além de configurar o domínio, providenciar revisão jurídica e estabelecer monitoramento.
+O contato comercial e técnico pode ser feito pelo formulário em [Contato](/contact). Antes da abertura comercial pública, recomenda-se configurar domínio com HTTPS, backup automático do PostgreSQL, monitoramento de `/api/health` e `/api/ready` e revisão jurídica destes termos.
 
-## 6. Foro e legislação aplicável
+## 6. Legislação aplicável
 
-Estes termos são regidos pela legislação brasileira. A página de [Contato](/contact) é demonstrativa e não envia mensagens; é necessário definir um canal real antes do lançamento.
+Estes termos são regidos pela legislação brasileira.

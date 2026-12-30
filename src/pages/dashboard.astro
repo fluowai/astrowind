@@ -1,526 +1,840 @@
 ---
 import Layout from '~/layouts/PageLayout.astro';
-import { Icon } from 'astro-icon/components';
-import { INTEGRATIONS_SPEC, SAAS_META } from '~/data/saas';
+import { TEMPLATES } from '~/data/saas';
+import { getWorkspaceEntitlements } from '~/lib/server/entitlements';
+
+if (!Astro.locals.user || !Astro.locals.workspace) {
+  return Astro.redirect('/login?next=/dashboard');
+}
+
+const user = Astro.locals.user;
+const workspace = Astro.locals.workspace;
+const role = Astro.locals.role || 'member';
+const entitlements = await getWorkspaceEntitlements(workspace.id);
+const csrfToken = Astro.locals.csrfToken || '';
 
 const metadata = {
-  title: 'Painel do Cliente',
-  description:
-    'Gerencie suas landing pages, pedidos e briefings em modo demonstração local e confira o status das integrações.',
+  title: 'Painel SaaS — LançaPage',
+  description: 'Gerencie landing pages, versões, domínios customizados, leads, pedidos, equipe e auditoria.',
 };
-
-const dashboardConfig = JSON.stringify({
-  storageKeyOrders: SAAS_META.storageKeyOrders,
-  storageKeyPages: SAAS_META.storageKeyPages,
-});
 ---
 
 <Layout metadata={metadata}>
-  <section class="mx-auto max-w-7xl px-4 py-10 sm:px-6 md:py-14">
-    <div class="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+  <section
+    class="py-10 px-4 sm:px-6 max-w-7xl mx-auto"
+    id="dashboard-root"
+    data-csrf={csrfToken}
+    data-role={role}
+    data-workspace-id={workspace.id}
+  >
+    <div class="flex flex-wrap items-start justify-between gap-4 mb-8">
       <div>
-        <div
-          class="mb-2 inline-flex items-center gap-2 rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
-        >
-          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-          Workspace · Modo demonstração local
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <span
+            class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+          >
+            Workspace: {workspace.name}
+          </span>
+          <label id="workspace-switcher-wrap" class="hidden items-center gap-2 text-xs font-semibold">
+            Trocar workspace
+            <select
+              id="workspace-switcher"
+              aria-label="Selecionar workspace"
+              class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1"
+            ></select>
+          </label>
+          <span
+            class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 uppercase"
+          >
+            {role}
+          </span>
+          <span
+            class={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${entitlements.planId === 'free' ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'}`}
+          >
+            Plano: {entitlements.planId.toUpperCase()} ({entitlements.billingStatus})
+          </span>
         </div>
-        <h1 class="text-3xl font-extrabold tracking-tight text-heading md:text-4xl">Painel de Landing Pages</h1>
-        <p class="mt-1 text-sm text-muted">
-          Dados persistidos localmente no seu navegador (<code>localStorage</code>). Crie novos projetos pelo checkout
-          para vê-los aparecer aqui imediatamente.
+        <h1 class="text-3xl font-extrabold tracking-tight">Painel LançaPage</h1>
+        <p class="text-sm text-muted mt-1">
+          Conectado como <strong>{user.name}</strong> ({user.email}) · Dados persistidos no servidor em tempo real.
         </p>
       </div>
-      <div class="flex flex-wrap gap-3">
-        <a
-          href="/templates"
-          class="inline-flex items-center gap-2 rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-default transition hover:border-primary hover:text-primary dark:border-slate-700"
-        >
-          <Icon name="tabler:layout-grid" class="h-4 w-4" />
-          Templates
-        </a>
+
+      <div class="flex flex-wrap items-center gap-2">
         <a
           href="/checkout"
-          class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-secondary"
+          class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-sm font-semibold transition"
         >
-          <Icon name="tabler:plus" class="h-4 w-4" />
-          Nova landing page
+          Upgrade / Checkout
         </a>
+        <button
+          id="logout-btn"
+          class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          Sair
+        </button>
       </div>
     </div>
 
-    <lp-dashboard data-config={dashboardConfig} class="block">
-      <!-- KPI Row -->
-      <div class="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <p class="text-xs font-medium uppercase tracking-wider text-muted">Páginas publicadas</p>
-          <p class="mt-2 text-3xl font-extrabold text-heading" data-kpi-published>0</p>
-          <p class="mt-1 text-xs text-muted" data-kpi-total-pages>0 no total</p>
-        </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <p class="text-xs font-medium uppercase tracking-wider text-muted">Visitas (demo)</p>
-          <p class="mt-2 text-3xl font-extrabold text-heading" data-kpi-visits>0</p>
-          <p class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">métricas ilustrativas</p>
-        </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <p class="text-xs font-medium uppercase tracking-wider text-muted">Leads capturados (demo)</p>
-          <p class="mt-2 text-3xl font-extrabold text-heading" data-kpi-leads>0</p>
-          <p class="mt-1 text-xs text-muted" data-kpi-conv>0,0% conversão média</p>
-        </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <p class="text-xs font-medium uppercase tracking-wider text-muted">Pedidos simulados</p>
-          <p class="mt-2 text-3xl font-extrabold text-heading" data-kpi-orders>0</p>
-          <p class="mt-1 text-xs text-muted" data-kpi-revenue>R$ 0 em volume demo</p>
-        </div>
-      </div>
-
-      <!-- Tabs -->
-      <div
-        class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-3 dark:border-slate-800"
-      >
-        <div class="flex flex-wrap gap-2" role="tablist">
-          <button
-            type="button"
-            data-tab-btn="pages"
-            data-active
-            class="cursor-pointer rounded-full px-4 py-1.5 text-sm font-semibold text-muted transition hover:text-heading data-[active]:bg-primary data-[active]:text-white"
-          >
-            Minhas páginas
-          </button>
-          <button
-            type="button"
-            data-tab-btn="orders"
-            class="cursor-pointer rounded-full px-4 py-1.5 text-sm font-semibold text-muted transition hover:text-heading data-[active]:bg-primary data-[active]:text-white"
-          >
-            Pedidos & briefings
-          </button>
-          <button
-            type="button"
-            data-tab-btn="integrations"
-            class="cursor-pointer rounded-full px-4 py-1.5 text-sm font-semibold text-muted transition hover:text-heading data-[active]:bg-primary data-[active]:text-white"
-          >
-            Integrações (.env)
-          </button>
-        </div>
-
-        <button
-          type="button"
-          data-reset-demo
-          class="cursor-pointer text-xs font-medium text-muted underline-offset-2 transition hover:text-rose-600 hover:underline"
-        >
-          Restaurar dados demo
-        </button>
-      </div>
-
-      <!-- Tab: Pages -->
-      <div data-tab-panel="pages">
-        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-pages-list></div>
-        <div
-          data-pages-empty
-          class="hidden rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-muted dark:border-slate-700"
-        >
-          Nenhuma página criada ainda. <a href="/checkout" class="font-semibold text-primary underline"
-            >Crie sua primeira landing page</a
-          >.
-        </div>
-      </div>
-
-      <!-- Tab: Orders -->
-      <div data-tab-panel="orders" class="hidden">
-        <div
-          class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
-        >
-          <table class="w-full min-w-[720px] text-left text-sm">
-            <thead
-              class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-muted dark:border-slate-800 dark:bg-slate-950/60"
-            >
-              <tr>
-                <th class="px-5 py-3.5">Pedido</th>
-                <th class="px-5 py-3.5">Projeto</th>
-                <th class="px-5 py-3.5">Oferta</th>
-                <th class="px-5 py-3.5">Pagamento</th>
-                <th class="px-5 py-3.5">Valor (demo)</th>
-                <th class="px-5 py-3.5">Ação</th>
-              </tr>
-            </thead>
-            <tbody data-orders-tbody class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Tab: Integrations (.env) -->
-      <div data-tab-panel="integrations" class="hidden">
-        <div class="grid gap-5 md:grid-cols-2">
-          {
-            INTEGRATIONS_SPEC.map((item) => (
-              <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <div class="flex items-start justify-between gap-3">
-                  <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-primary">{item.category}</p>
-                    <h3 class="mt-0.5 text-lg font-bold text-heading">{item.name}</h3>
-                  </div>
-                  <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-                    Não configurado
-                  </span>
-                </div>
-                <p class="mt-2 text-sm text-muted">{item.description}</p>
-                <div class="mt-4 rounded-xl bg-slate-50 p-3 font-mono text-xs text-slate-700 dark:bg-slate-950 dark:text-slate-300">
-                  {item.envKeys.map((key) => (
-                    <div class="py-0.5">{key}=</div>
-                  ))}
-                </div>
-              </div>
-            ))
-          }
-        </div>
-        <p class="mt-5 text-xs text-muted">
-          As variáveis acima estão documentadas em <code>.env.example</code>. Nenhuma credencial real ou fictícia está
-          embutida no repositório.
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5">
+        <p class="text-xs text-muted font-medium">Páginas criadas / limite</p>
+        <p id="kpi-pages" class="text-2xl font-extrabold mt-1">
+          {entitlements.totalPagesCount} / {entitlements.maxDraftPages}
         </p>
       </div>
-    </lp-dashboard>
-  </section>
-</Layout>
-
-<script>
-  interface PageRecord {
-    id: string;
-    orderId?: string;
-    name: string;
-    domain: string;
-    templateSlug: string;
-    templateTitle: string;
-    previewHref: string;
-    planLabel: string;
-    status: 'Publicada' | 'Pausada' | 'Rascunho';
-    visits: number;
-    leads: number;
-    createdAt: string;
-    briefing?: Record<string, string>;
-  }
-
-  interface OrderRecord {
-    id: string;
-    projectName: string;
-    domain: string;
-    customerName: string;
-    customerEmail: string;
-    offerLabel: string;
-    templateTitle: string;
-    paymentMethod: string;
-    total: number;
-    status: string;
-    createdAt: string;
-  }
-
-  const DEMO_PAGES: PageRecord[] = [
-    {
-      id: 'demo-pg-1',
-      orderId: 'LP-2026-1042',
-      name: 'Captação Diagnóstico — Clínica Viva',
-      domain: 'clinicaviva.lancapage.com.br',
-      templateSlug: 'lead-generation',
-      templateTitle: 'Captação de Leads',
-      previewHref: '/landing/lead-generation',
-      planLabel: 'Plano Pro',
-      status: 'Publicada',
-      visits: 1840,
-      leads: 142,
-      createdAt: '2026-12-22T14:20:00Z',
-      briefing: {
-        customerName: 'Exemplo Demo',
-        segment: 'Clínica / Saúde',
-        notes: 'Página focada em agendamento pelo WhatsApp e Meta Ads.',
-      },
-    },
-    {
-      id: 'demo-pg-2',
-      orderId: 'LP-2026-1089',
-      name: 'Lançamento Curso Gestão Ágil',
-      domain: 'gestaoagil.exemplo.com.br',
-      templateSlug: 'sales',
-      templateTitle: 'Página de Vendas',
-      previewHref: '/landing/sales',
-      planLabel: 'Compra avulsa',
-      status: 'Publicada',
-      visits: 3120,
-      leads: 204,
-      createdAt: '2026-12-26T09:10:00Z',
-      briefing: {
-        customerName: 'Exemplo Demo',
-        segment: 'Infoproduto / Curso',
-        notes: 'Oferta principal com Pix e cartão em até 12x.',
-      },
-    },
-    {
-      id: 'demo-pg-3',
-      orderId: 'LP-2026-1120',
-      name: 'Lista VIP — App Finanças Simples',
-      domain: 'appvip.lancapage.com.br',
-      templateSlug: 'pre-launch',
-      templateTitle: 'Pré-Lançamento & Espera',
-      previewHref: '/landing/pre-launch',
-      planLabel: 'Plano Starter',
-      status: 'Pausada',
-      visits: 690,
-      leads: 88,
-      createdAt: '2026-12-28T16:45:00Z',
-      briefing: {
-        customerName: 'Exemplo Demo',
-        segment: 'SaaS / Software',
-        notes: 'Aguardando abertura oficial da turma beta.',
-      },
-    },
-  ];
-
-  const DEMO_ORDERS: OrderRecord[] = [
-    {
-      id: 'LP-2026-1042',
-      projectName: 'Captação Diagnóstico — Clínica Viva',
-      domain: 'clinicaviva.lancapage.com.br',
-      customerName: 'Exemplo Demo',
-      customerEmail: 'demo@lancapage.com.br',
-      offerLabel: 'Plano Pro · Mensal',
-      templateTitle: 'Captação de Leads',
-      paymentMethod: 'Pix',
-      total: 197,
-      status: 'Simulado',
-      createdAt: '2026-12-22T14:20:00Z',
-    },
-    {
-      id: 'LP-2026-1089',
-      projectName: 'Lançamento Curso Gestão Ágil',
-      domain: 'gestaoagil.exemplo.com.br',
-      customerName: 'Exemplo Demo',
-      customerEmail: 'demo@lancapage.com.br',
-      offerLabel: 'Template avulso (Página de Vendas)',
-      templateTitle: 'Página de Vendas',
-      paymentMethod: 'Cartão de crédito',
-      total: 349,
-      status: 'Simulado',
-      createdAt: '2026-12-26T09:10:00Z',
-    },
-  ];
-
-  const fmtBRL = (value: number) =>
-    new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-      maximumFractionDigits: value % 1 === 0 ? 0 : 2,
-    }).format(value);
-
-  const escapeHtml = (value: string) =>
-    value
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;')
-      .replaceAll("'", '&#39;');
-
-  const downloadJson = (filename: string, data: unknown) => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
-
-  class LpDashboard extends HTMLElement {
-    connectedCallback() {
-      const cfgRaw = this.dataset.config;
-      if (!cfgRaw) return;
-      const cfg = JSON.parse(cfgRaw) as { storageKeyOrders: string; storageKeyPages: string };
-
-      const readList = <T,>(key: string, fallback: T[]): T[] => {
-        try {
-          const saved = localStorage.getItem(key);
-          if (!saved) {
-            localStorage.setItem(key, JSON.stringify(fallback));
-            return [...fallback];
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5">
+        <p class="text-xs text-muted font-medium">Publicadas / limite</p>
+        <p id="kpi-published" class="text-2xl font-extrabold mt-1">
+          {entitlements.publishedPagesCount} / {
+            entitlements.maxPublishedPages >= 9999 ? '∞' : entitlements.maxPublishedPages
           }
-          const parsed = JSON.parse(saved);
-          return Array.isArray(parsed) ? (parsed as T[]) : [...fallback];
-        } catch {
-          return [...fallback];
-        }
-      };
+        </p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5">
+        <p class="text-xs text-muted font-medium">Leads capturados</p>
+        <p id="kpi-leads" class="text-2xl font-extrabold mt-1">—</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5">
+        <p class="text-xs text-muted font-medium">Pedidos registrados</p>
+        <p id="kpi-orders" class="text-2xl font-extrabold mt-1">—</p>
+      </div>
+    </div>
 
-      let pages = readList<PageRecord>(cfg.storageKeyPages, DEMO_PAGES);
-      let orders = readList<OrderRecord>(cfg.storageKeyOrders, DEMO_ORDERS);
+    <div id="dash-toast" class="hidden mb-6 rounded-xl border px-4 py-3 text-sm"></div>
 
-      const savePages = () => {
-        try {
-          localStorage.setItem(cfg.storageKeyPages, JSON.stringify(pages));
-        } catch {
-          // Ignore storage errors
-        }
-      };
+    <div class="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3 mb-6" role="tablist">
+      <button
+        class="dash-tab rounded-xl px-4 py-2 text-sm font-semibold bg-indigo-600 text-white cursor-pointer"
+        data-tab="pages">Páginas &amp; Versões</button
+      >
+      <button
+        class="dash-tab rounded-xl px-4 py-2 text-sm font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer"
+        data-tab="domains">Domínios</button
+      >
+      <button
+        class="dash-tab rounded-xl px-4 py-2 text-sm font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer"
+        data-tab="leads">Leads</button
+      >
+      <button
+        class="dash-tab rounded-xl px-4 py-2 text-sm font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer"
+        data-tab="orders">Pedidos</button
+      >
+      <button
+        class="dash-tab rounded-xl px-4 py-2 text-sm font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer"
+        data-tab="team">Equipe</button
+      >
+      <button
+        class="dash-tab rounded-xl px-4 py-2 text-sm font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer"
+        data-tab="audit">Auditoria</button
+      >
+      <button
+        class="dash-tab rounded-xl px-4 py-2 text-sm font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer"
+        data-tab="integrations">Integrações</button
+      >
+    </div>
 
-      const pagesList = this.querySelector<HTMLElement>('[data-pages-list]');
-      const pagesEmpty = this.querySelector<HTMLElement>('[data-pages-empty]');
-      const ordersTbody = this.querySelector<HTMLElement>('[data-orders-tbody]');
+    <div id="tab-pages" class="dash-panel space-y-6">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6">
+        <h2 class="text-lg font-bold mb-4">Criar nova landing page</h2>
+        <form id="create-page-form" class="grid md:grid-cols-4 gap-3 items-end">
+          <div>
+            <label for="page-title" class="block text-xs font-medium mb-1">Título</label>
+            <input
+              id="page-title"
+              required
+              minlength="2"
+              placeholder="Ex.: Diagnóstico Gratuito"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label for="page-slug" class="block text-xs font-medium mb-1">Slug (opcional)</label>
+            <input
+              id="page-slug"
+              placeholder="diagnostico-gratuito"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label for="page-template" class="block text-xs font-medium mb-1">Template</label>
+            <select
+              id="page-template"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            >
+              {
+                TEMPLATES.map((t) => (
+                  <option value={t.slug}>
+                    {t.title} ({t.includedFrom})
+                  </option>
+                ))
+              }
+            </select>
+          </div>
+          <button
+            type="submit"
+            class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-sm font-semibold cursor-pointer"
+          >
+            Criar rascunho
+          </button>
+        </form>
+      </div>
 
-      const render = () => {
-        const publishedCount = pages.filter((p) => p.status === 'Publicada').length;
-        const totalVisits = pages.reduce((acc, p) => acc + (Number(p.visits) || 0), 0);
-        const totalLeads = pages.reduce((acc, p) => acc + (Number(p.leads) || 0), 0);
-        const convRate = totalVisits > 0 ? (totalLeads / totalVisits) * 100 : 0;
-        const totalRevenue = orders.reduce((acc, o) => acc + (Number(o.total) || 0), 0);
+      <div
+        class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 overflow-x-auto"
+      >
+        <h2 class="text-lg font-bold mb-4">Suas landing pages</h2>
+        <div id="pages-list" class="space-y-4 text-sm text-muted">Carregando páginas...</div>
+      </div>
 
-        const setText = (sel: string, val: string) => {
-          const el = this.querySelector<HTMLElement>(sel);
-          if (el) el.textContent = val;
-        };
+      <div
+        id="version-editor"
+        class="hidden rounded-2xl border border-indigo-300 dark:border-indigo-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+      >
+        <div class="flex items-center justify-between">
+          <h3 id="editor-heading" class="text-lg font-bold">Editar versão</h3>
+          <button id="close-editor" class="text-xs font-semibold text-muted hover:underline cursor-pointer"
+            >Fechar</button
+          >
+        </div>
+        <form id="new-version-form" class="grid md:grid-cols-2 gap-4">
+          <input type="hidden" id="edit-page-id" />
+          <div>
+            <label class="block text-xs font-medium mb-1">Headline principal</label>
+            <input
+              id="edit-headline"
+              required
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Texto do botão (CTA)</label>
+            <input
+              id="edit-cta"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-medium mb-1">Subheadline</label>
+            <textarea
+              id="edit-subheadline"
+              rows="2"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            ></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">WhatsApp (apenas números, ex. 5511999999999)</label>
+            <input
+              id="edit-whatsapp"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Cor primária (hex)</label>
+            <input
+              id="edit-color"
+              value="#4f46e5"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            />
+          </div>
+          <div class="md:col-span-2 flex gap-2">
+            <button
+              type="submit"
+              class="rounded-xl bg-indigo-600 text-white px-4 py-2 text-sm font-semibold cursor-pointer"
+            >
+              Salvar nova versão
+            </button>
+          </div>
+        </form>
+        <div>
+          <h4 class="text-sm font-bold mb-2">Histórico de versões (rollback real)</h4>
+          <div id="versions-history" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </div>
 
-        setText('[data-kpi-published]', String(publishedCount));
-        setText('[data-kpi-total-pages]', `${pages.length} no total`);
-        setText('[data-kpi-visits]', totalVisits.toLocaleString('pt-BR'));
-        setText('[data-kpi-leads]', totalLeads.toLocaleString('pt-BR'));
-        setText('[data-kpi-conv]', `${convRate.toFixed(1).replace('.', ',')}% conversão média`);
-        setText('[data-kpi-orders]', String(orders.length));
-        setText('[data-kpi-revenue]', `${fmtBRL(totalRevenue)} em volume demo`);
+    <div id="tab-domains" class="dash-panel hidden space-y-6">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6">
+        <h2 class="text-lg font-bold mb-3">Conectar domínio customizado</h2>
+        <p class="text-xs text-muted mb-4">
+          Disponível nos planos Pro e Agência. Verificação real via DNS TXT + CNAME.
+        </p>
+        <form id="create-domain-form" class="grid md:grid-cols-3 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-medium mb-1">Domínio</label>
+            <input
+              id="domain-host"
+              required
+              placeholder="ofertas.suaempresa.com.br"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Página vinculada</label>
+            <select
+              id="domain-page"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            ></select>
+          </div>
+          <button
+            type="submit"
+            class="rounded-xl bg-indigo-600 text-white px-4 py-2 text-sm font-semibold cursor-pointer"
+            >Cadastrar domínio</button
+          >
+        </form>
+      </div>
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6">
+        <h3 class="text-base font-bold mb-3">Domínios cadastrados</h3>
+        <div id="domains-list" class="space-y-3 text-sm text-muted">Carregando...</div>
+      </div>
+    </div>
 
-        if (pagesList) {
-          pagesEmpty?.classList.toggle('hidden', pages.length > 0);
-          pagesList.innerHTML = pages
-            .map((pg) => {
-              const isPub = pg.status === 'Publicada';
-              const badgeCls = isPub
-                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
-                : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200';
-              return `
-                <article class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <div class="mb-3 flex items-start justify-between gap-2">
-                    <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeCls}">${escapeHtml(pg.status)}</span>
-                    <span class="text-[11px] font-medium text-muted">${escapeHtml(pg.planLabel)}</span>
-                  </div>
-                  <h3 class="text-base font-bold text-heading">${escapeHtml(pg.name)}</h3>
-                  <p class="mt-1 truncate text-xs text-primary">${escapeHtml(pg.domain)}</p>
-                  <p class="mt-2 text-xs text-muted">Template: <strong class="text-default">${escapeHtml(pg.templateTitle)}</strong></p>
+    <div id="tab-leads" class="dash-panel hidden">
+      <div
+        class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 overflow-x-auto"
+      >
+        <h2 class="text-lg font-bold mb-4">Leads capturados nas páginas publicadas</h2>
+        <div id="leads-list" class="text-sm text-muted">Carregando...</div>
+      </div>
+    </div>
 
-                  <div class="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-center text-xs dark:bg-slate-800/60">
-                    <div>
-                      <span class="block font-extrabold text-heading">${(Number(pg.visits) || 0).toLocaleString('pt-BR')}</span>
-                      <span class="text-[11px] text-muted">visitas demo</span>
-                    </div>
-                    <div>
-                      <span class="block font-extrabold text-heading">${(Number(pg.leads) || 0).toLocaleString('pt-BR')}</span>
-                      <span class="text-[11px] text-muted">leads demo</span>
-                    </div>
-                  </div>
+    <div id="tab-orders" class="dash-panel hidden">
+      <div
+        class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 overflow-x-auto"
+      >
+        <h2 class="text-lg font-bold mb-4">Pedidos e checkouts</h2>
+        <div id="orders-list" class="text-sm text-muted">Carregando...</div>
+      </div>
+    </div>
 
-                  <div class="mt-auto flex flex-wrap gap-2 pt-4 text-xs">
-                    <a href="${escapeHtml(pg.previewHref)}" class="inline-flex flex-1 items-center justify-center rounded-full border border-slate-300 px-3 py-1.5 font-medium text-default transition hover:border-primary hover:text-primary dark:border-slate-700">
-                      Prévia
-                    </a>
-                    <button type="button" data-action="toggle" data-id="${escapeHtml(pg.id)}" class="cursor-pointer rounded-full bg-primary px-3 py-1.5 font-semibold text-white transition hover:bg-secondary">
-                      ${isPub ? 'Pausar' : 'Publicar'}
-                    </button>
-                    <button type="button" data-action="export" data-id="${escapeHtml(pg.id)}" class="cursor-pointer rounded-full border border-slate-300 px-3 py-1.5 font-medium text-default transition hover:border-indigo-400 dark:border-slate-700" title="Exportar JSON">
-                      JSON
-                    </button>
-                    <button type="button" data-action="delete" data-id="${escapeHtml(pg.id)}" class="cursor-pointer rounded-full border border-rose-200 px-2.5 py-1.5 font-medium text-rose-600 transition hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-950/40" title="Remover">
-                      Remover
-                    </button>
-                  </div>
-                </article>
-              `;
-            })
-            .join('');
-        }
+    <div id="tab-team" class="dash-panel hidden space-y-6">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6">
+        <h2 class="text-lg font-bold mb-3">Adicionar membro (owner)</h2>
+        <form id="add-member-form" class="grid md:grid-cols-3 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-medium mb-1">E-mail já cadastrado</label>
+            <input
+              id="member-email"
+              type="email"
+              required
+              placeholder="colega@suaempresa.com.br"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Papel (RBAC)</label>
+            <select
+              id="member-role"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            >
+              <option value="member">member</option>
+              <option value="admin">admin</option>
+            </select>
+          </div>
+          <button
+            type="submit"
+            class="rounded-xl bg-indigo-600 text-white px-4 py-2 text-sm font-semibold cursor-pointer">Adicionar</button
+          >
+        </form>
+      </div>
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6">
+        <h3 class="text-base font-bold mb-3">Membros do workspace</h3>
+        <div id="team-list" class="space-y-2 text-sm text-muted">Carregando...</div>
+      </div>
+    </div>
 
-        if (ordersTbody) {
-          ordersTbody.innerHTML =
-            orders.length === 0
-              ? `<tr><td colspan="6" class="px-5 py-8 text-center text-muted">Nenhum pedido registrado ainda.</td></tr>`
-              : orders
-                  .map(
-                    (ord) => `
-                  <tr>
-                    <td class="px-5 py-3.5 font-mono text-xs font-semibold text-heading">${escapeHtml(ord.id)}</td>
-                    <td class="px-5 py-3.5">
-                      <span class="block font-semibold text-heading">${escapeHtml(ord.projectName)}</span>
-                      <span class="block text-xs text-muted">${escapeHtml(ord.domain)}</span>
-                    </td>
-                    <td class="px-5 py-3.5 text-xs">${escapeHtml(ord.offerLabel)}</td>
-                    <td class="px-5 py-3.5 text-xs">${escapeHtml(ord.paymentMethod)}</td>
-                    <td class="px-5 py-3.5 font-semibold text-emerald-600 dark:text-emerald-400">${fmtBRL(Number(ord.total) || 0)}</td>
-                    <td class="px-5 py-3.5">
-                      <button type="button" data-order-export="${escapeHtml(ord.id)}" class="cursor-pointer rounded-full border border-slate-300 px-3 py-1 text-xs font-medium hover:border-primary hover:text-primary dark:border-slate-700">
-                        Exportar briefing
-                      </button>
-                    </td>
-                  </tr>
-                `
-                  )
-                  .join('');
-        }
-      };
+    <div id="tab-audit" class="dash-panel hidden">
+      <div
+        class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 overflow-x-auto"
+      >
+        <h2 class="text-lg font-bold mb-4">Logs de auditoria (admin/owner)</h2>
+        <div id="audit-list" class="text-xs text-muted">Carregando...</div>
+      </div>
+    </div>
 
-      pagesList?.addEventListener('click', (e) => {
-        const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
-        if (!btn) return;
-        const id = btn.dataset.id;
-        const action = btn.dataset.action;
-        if (!id || !action) return;
+    <div id="tab-integrations" class="dash-panel hidden">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6">
+        <h2 class="text-lg font-bold mb-4">Provedores de produção (sem expor segredos)</h2>
+        <div id="integrations-list" class="grid md:grid-cols-2 gap-4 text-sm text-muted">Carregando...</div>
+      </div>
+    </div>
+  </section>
 
-        if (action === 'toggle') {
-          pages = pages.map((pg) =>
-            pg.id === id ? { ...pg, status: pg.status === 'Publicada' ? 'Pausada' : 'Publicada' } : pg
-          );
-          savePages();
-          render();
-        } else if (action === 'export') {
-          const found = pages.find((pg) => pg.id === id);
-          if (found) downloadJson(`landing-${found.templateSlug}-${found.orderId ?? found.id}.json`, found);
-        } else if (action === 'delete') {
-          pages = pages.filter((pg) => pg.id !== id);
-          savePages();
-          render();
-        }
-      });
+  <script is:inline>
+    const root = document.getElementById('dashboard-root');
+    const toast = document.getElementById('dash-toast');
 
-      ordersTbody?.addEventListener('click', (e) => {
-        const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-order-export]');
-        if (!btn) return;
-        const id = btn.dataset.orderExport;
-        const found = orders.find((o) => o.id === id);
-        if (found) downloadJson(`pedido-${found.id}.json`, found);
-      });
-
-      // Tabs
-      const tabBtns = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-tab-btn]'));
-      const tabPanels = Array.from(this.querySelectorAll<HTMLElement>('[data-tab-panel]'));
-      tabBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const target = btn.dataset.tabBtn;
-          tabBtns.forEach((b) => b.toggleAttribute('data-active', b === btn));
-          tabPanels.forEach((panel) => panel.classList.toggle('hidden', panel.dataset.tabPanel !== target));
-        });
-      });
-
-      // Reset demo data
-      this.querySelector('[data-reset-demo]')?.addEventListener('click', () => {
-        pages = [...DEMO_PAGES];
-        orders = [...DEMO_ORDERS];
-        try {
-          localStorage.setItem(cfg.storageKeyPages, JSON.stringify(pages));
-          localStorage.setItem(cfg.storageKeyOrders, JSON.stringify(orders));
-        } catch {
-          // Ignore storage errors
-        }
-        render();
-      });
-
-      render();
+    function getCookie(name) {
+      const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
     }
-  }
 
-  if (!customElements.get('lp-dashboard')) {
-    customElements.define('lp-dashboard', LpDashboard);
-  }
-</script>
+    function csrfHeader() {
+      return { 'X-CSRF-Token': getCookie('lp_csrf') || root.getAttribute('data-csrf') || '' };
+    }
+
+    function notify(msg, type = 'ok') {
+      toast.textContent = msg;
+      toast.className =
+        type === 'error'
+          ? 'mb-6 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 dark:border-rose-800 px-4 py-3 text-sm text-rose-800 dark:text-rose-200'
+          : 'mb-6 rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 dark:border-emerald-800 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-200';
+      setTimeout(() => toast.classList.add('hidden'), 6000);
+    }
+
+    const checkoutParams = new URLSearchParams(window.location.search);
+    if (checkoutParams.get('checkout') === 'success') {
+      notify(
+        `Retorno do gateway recebido para o pedido ${checkoutParams.get('order') || '(código não informado)'}. A confirmação do pagamento depende do webhook; confira o status em Pedidos.`
+      );
+    }
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+
+    async function api(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: {
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...csrfHeader(),
+          ...(options.headers || {}),
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    document.querySelectorAll('.dash-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        document.querySelectorAll('.dash-tab').forEach((b) => {
+          b.className =
+            'dash-tab rounded-xl px-4 py-2 text-sm font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer';
+        });
+        btn.className = 'dash-tab rounded-xl px-4 py-2 text-sm font-semibold bg-indigo-600 text-white cursor-pointer';
+        document.querySelectorAll('.dash-panel').forEach((p) => p.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+      });
+    });
+
+    document.getElementById('logout-btn')?.addEventListener('click', async () => {
+      await api('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/login';
+    });
+
+    async function loadPages() {
+      const { ok, data } = await api('/api/pages');
+      const container = document.getElementById('pages-list');
+      const domainSelect = document.getElementById('domain-page');
+      container.textContent = '';
+      domainSelect.textContent = '';
+      if (!ok) {
+        container.textContent = data.error || 'Falha ao carregar páginas.';
+        return;
+      }
+      const pages = data.pages || [];
+      if (!pages.length) {
+        container.textContent =
+          'Nenhuma landing page criada ainda. Use o formulário acima para criar seu primeiro rascunho.';
+        return;
+      }
+      pages.forEach((p) => {
+        const opt = el('option', '', `${p.title} (/${p.slug})`);
+        opt.value = p.id;
+        domainSelect.appendChild(opt);
+
+        const card = el(
+          'div',
+          'rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-4'
+        );
+        const info = el('div');
+        info.appendChild(el('div', 'font-bold text-base text-slate-900 dark:text-white', p.title));
+        info.appendChild(
+          el(
+            'div',
+            'text-xs text-muted mt-0.5',
+            `Slug: /p/${p.slug} · Template: ${p.template_slug} · Status: ${p.status} · Views: ${p.views_count} · Leads: ${p.leads_count}`
+          )
+        );
+        card.appendChild(info);
+
+        const actions = el('div', 'flex flex-wrap gap-2');
+        const editBtn = el(
+          'button',
+          'rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold cursor-pointer',
+          'Versões / Editar'
+        );
+        editBtn.addEventListener('click', () => openEditor(p.id));
+        actions.appendChild(editBtn);
+
+        if (p.status === 'published') {
+          const openLink = el(
+            'a',
+            'rounded-lg bg-emerald-600 text-white px-3 py-1.5 text-xs font-semibold',
+            'Abrir publicada'
+          );
+          openLink.href = `/p/${p.slug}`;
+          openLink.target = '_blank';
+          actions.appendChild(openLink);
+
+          const unpubBtn = el(
+            'button',
+            'rounded-lg border border-amber-400 text-amber-700 dark:text-amber-300 px-3 py-1.5 text-xs font-semibold cursor-pointer',
+            'Despublicar'
+          );
+          unpubBtn.addEventListener('click', async () => {
+            const res = await api(`/api/pages/${p.id}/unpublish`, { method: 'POST' });
+            if (res.ok) {
+              notify('Página despublicada.');
+              loadPages();
+            } else notify(res.data.error || 'Erro ao despublicar.', 'error');
+          });
+          actions.appendChild(unpubBtn);
+        } else {
+          const pubBtn = el(
+            'button',
+            'rounded-lg bg-indigo-600 text-white px-3 py-1.5 text-xs font-semibold cursor-pointer',
+            'Publicar'
+          );
+          pubBtn.addEventListener('click', async () => {
+            const res = await api(`/api/pages/${p.id}/publish`, { method: 'POST', body: JSON.stringify({}) });
+            if (res.ok) {
+              notify(`Página publicada em ${res.data.publicPath}`);
+              loadPages();
+            } else notify(res.data.error || 'Erro ao publicar.', 'error');
+          });
+          actions.appendChild(pubBtn);
+        }
+
+        card.appendChild(actions);
+        container.appendChild(card);
+      });
+    }
+
+    async function openEditor(pageId) {
+      const { ok, data } = await api(`/api/pages/${pageId}`);
+      if (!ok) {
+        notify(data.error || 'Erro ao carregar versões.', 'error');
+        return;
+      }
+      const panel = document.getElementById('version-editor');
+      panel.classList.remove('hidden');
+      document.getElementById('edit-page-id').value = data.page.id;
+      document.getElementById('editor-heading').textContent = `Versões: ${data.page.title}`;
+      const latest = data.versions?.[0];
+      if (latest) {
+        const content = JSON.parse(latest.content_json || '{}');
+        document.getElementById('edit-headline').value = content.headline || '';
+        document.getElementById('edit-subheadline').value = content.subheadline || '';
+        document.getElementById('edit-cta').value = content.ctaText || '';
+        document.getElementById('edit-whatsapp').value = content.whatsappNumber || '';
+        document.getElementById('edit-color').value = latest.primary_color || '#4f46e5';
+      }
+      const hist = document.getElementById('versions-history');
+      hist.textContent = '';
+      (data.versions || []).forEach((v) => {
+        const isCurrent = v.id === data.page.published_version_id;
+        const row = el(
+          'div',
+          'flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2'
+        );
+        row.appendChild(
+          el(
+            'span',
+            '',
+            `v${v.version_number} — ${v.title} (${new Date(v.created_at).toLocaleString('pt-BR')})${isCurrent ? (data.page.status === 'published' ? ' [PUBLICADA]' : ' [VERSÃO ATIVA]') : ''}`
+          )
+        );
+        if (!isCurrent) {
+          const rb = el(
+            'button',
+            'text-indigo-600 dark:text-indigo-400 font-semibold hover:underline cursor-pointer',
+            'Fazer rollback'
+          );
+          rb.addEventListener('click', async () => {
+            const res = await api(`/api/pages/${data.page.id}/rollback`, {
+              method: 'POST',
+              body: JSON.stringify({ versionId: v.id }),
+            });
+            if (res.ok) {
+              notify(`Rollback para v${v.version_number} concluído.`);
+              openEditor(data.page.id);
+              loadPages();
+            } else notify(res.data.error || 'Erro no rollback.', 'error');
+          });
+          row.appendChild(rb);
+        }
+        hist.appendChild(row);
+      });
+    }
+
+    document.getElementById('close-editor')?.addEventListener('click', () => {
+      document.getElementById('version-editor').classList.add('hidden');
+    });
+
+    document.getElementById('create-page-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await api('/api/pages', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: document.getElementById('page-title').value.trim(),
+          slug: document.getElementById('page-slug').value.trim() || undefined,
+          templateSlug: document.getElementById('page-template').value,
+        }),
+      });
+      if (res.ok) {
+        notify(`Landing page "${res.data.page.title}" criada em rascunho.`);
+        e.target.reset();
+        loadPages();
+      } else {
+        notify(res.data.error || 'Erro ao criar página.', 'error');
+      }
+    });
+
+    document.getElementById('new-version-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pageId = document.getElementById('edit-page-id').value;
+      const res = await api(`/api/pages/${pageId}/versions`, {
+        method: 'POST',
+        body: JSON.stringify({
+          primaryColor: document.getElementById('edit-color').value.trim(),
+          content: {
+            headline: document.getElementById('edit-headline').value.trim(),
+            subheadline: document.getElementById('edit-subheadline').value.trim(),
+            ctaText: document.getElementById('edit-cta').value.trim(),
+            whatsappNumber: document.getElementById('edit-whatsapp').value.trim(),
+          },
+        }),
+      });
+      if (res.ok) {
+        notify(`Nova versão v${res.data.version.version_number} salva.`);
+        openEditor(pageId);
+      } else {
+        notify(res.data.error || 'Erro ao salvar versão.', 'error');
+      }
+    });
+
+    async function loadDomains() {
+      const { ok, data } = await api('/api/domains');
+      const box = document.getElementById('domains-list');
+      box.textContent = '';
+      if (!ok) {
+        box.textContent = data.error || 'Erro.';
+        return;
+      }
+      if (!(data.domains || []).length) {
+        box.textContent = 'Nenhum domínio customizado cadastrado.';
+        return;
+      }
+      data.domains.forEach((d) => {
+        const card = el('div', 'rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-1 text-xs');
+        card.appendChild(
+          el('div', 'font-bold text-sm text-slate-900 dark:text-white', `${d.hostname} — ${d.status.toUpperCase()}`)
+        );
+        card.appendChild(el('div', '', `TXT: ${d.txt_record_name} = ${d.txt_record_value}`));
+        card.appendChild(el('div', '', `CNAME: ${d.hostname} -> ${d.cname_target}`));
+        if (d.last_error) card.appendChild(el('div', 'text-amber-700 dark:text-amber-300', d.last_error));
+        const btn = el(
+          'button',
+          'mt-2 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-3 py-1 font-semibold cursor-pointer',
+          'Verificar DNS agora'
+        );
+        btn.addEventListener('click', async () => {
+          const res = await api(`/api/domains/${d.id}/verify`, { method: 'POST' });
+          if (res.ok) {
+            notify(res.data.domain.status === 'verified' ? 'Domínio verificado!' : 'DNS ainda pendente de propagação.');
+            loadDomains();
+          } else notify(res.data.error || 'Erro ao verificar DNS.', 'error');
+        });
+        card.appendChild(btn);
+        box.appendChild(card);
+      });
+    }
+
+    document.getElementById('create-domain-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await api('/api/domains', {
+        method: 'POST',
+        body: JSON.stringify({
+          hostname: document.getElementById('domain-host').value.trim(),
+          pageId: document.getElementById('domain-page').value,
+        }),
+      });
+      if (res.ok) {
+        notify('Domínio cadastrado. Configure TXT e CNAME para verificar.');
+        e.target.reset();
+        loadDomains();
+      } else notify(res.data.error || 'Erro ao cadastrar domínio.', 'error');
+    });
+
+    async function loadLeads() {
+      const { ok, data } = await api('/api/leads');
+      const box = document.getElementById('leads-list');
+      document.getElementById('kpi-leads').textContent = ok ? String((data.leads || []).length) : '0';
+      box.textContent = '';
+      if (!ok || !(data.leads || []).length) {
+        box.textContent = 'Nenhum lead capturado ainda.';
+        return;
+      }
+      data.leads.forEach((l) => {
+        box.appendChild(
+          el(
+            'div',
+            'border-b border-slate-200 dark:border-slate-800 py-3 text-xs',
+            `${new Date(l.created_at).toLocaleString('pt-BR')} · ${l.name} (${l.email}${l.phone ? ' · ' + l.phone : ''}) · Página: /p/${l.page_slug}`
+          )
+        );
+      });
+    }
+
+    async function loadOrders() {
+      const { ok, data } = await api('/api/billing/orders');
+      const box = document.getElementById('orders-list');
+      document.getElementById('kpi-orders').textContent = ok ? String((data.orders || []).length) : '0';
+      box.textContent = '';
+      if (!ok || !(data.orders || []).length) {
+        box.textContent = 'Nenhum pedido registrado ainda.';
+        return;
+      }
+      data.orders.forEach((o) => {
+        const val = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+          (o.amount_cents || 0) / 100
+        );
+        box.appendChild(
+          el(
+            'div',
+            'border-b border-slate-200 dark:border-slate-800 py-3 text-xs',
+            `${o.order_code} · ${o.project_name} · ${o.provider.toUpperCase()} · ${val} · Status: ${o.status}`
+          )
+        );
+      });
+    }
+
+    async function loadTeam() {
+      const { ok, data } = await api('/api/workspace/members');
+      const box = document.getElementById('team-list');
+      box.textContent = '';
+      if (!ok) {
+        box.textContent = data.error || 'Erro.';
+        return;
+      }
+      (data.members || []).forEach((m) => {
+        box.appendChild(
+          el(
+            'div',
+            'rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs',
+            `${m.name} (${m.email}) — papel: ${m.role}`
+          )
+        );
+      });
+    }
+
+    document.getElementById('add-member-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await api('/api/workspace/members', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: document.getElementById('member-email').value.trim(),
+          role: document.getElementById('member-role').value,
+        }),
+      });
+      if (res.ok) {
+        notify('Membro adicionado.');
+        e.target.reset();
+        loadTeam();
+      } else notify(res.data.error || 'Erro ao adicionar membro.', 'error');
+    });
+
+    async function loadAudit() {
+      const { ok, data } = await api('/api/workspace/audit');
+      const box = document.getElementById('audit-list');
+      box.textContent = '';
+      if (!ok) {
+        box.textContent = data.error || 'Sem permissão.';
+        return;
+      }
+      if (!(data.logs || []).length) {
+        box.textContent = 'Sem registros de auditoria.';
+        return;
+      }
+      data.logs.forEach((l) => {
+        box.appendChild(
+          el(
+            'div',
+            'border-b border-slate-200 dark:border-slate-800 py-2 font-mono',
+            `[${new Date(l.created_at).toLocaleString('pt-BR')}] ${l.action} (${l.resource_type}:${l.resource_id || '-'})`
+          )
+        );
+      });
+    }
+
+    async function loadIntegrations() {
+      const { ok, data } = await api('/api/integrations/status');
+      const box = document.getElementById('integrations-list');
+      box.textContent = '';
+      if (!ok) return;
+      (data.providers || []).forEach((p) => {
+        const card = el('div', 'rounded-xl border border-slate-200 dark:border-slate-800 p-4');
+        card.appendChild(el('div', 'font-bold text-slate-900 dark:text-white', p.label));
+        card.appendChild(
+          el(
+            'div',
+            `text-xs mt-1 font-semibold ${p.configured ? 'text-emerald-600' : 'text-amber-600'}`,
+            p.configured ? 'Configurado' : 'Pendente de variáveis de ambiente'
+          )
+        );
+        if ((p.missingEnvKeys || []).length) {
+          card.appendChild(el('div', 'text-[11px] text-muted mt-1 font-mono', p.missingEnvKeys.join(', ')));
+        }
+        box.appendChild(card);
+      });
+    }
+
+    async function loadWorkspaces() {
+      const { ok, data } = await api('/api/workspace/switch');
+      const workspaces = data.workspaces || [];
+      if (!ok || workspaces.length < 2) return;
+
+      const wrap = document.getElementById('workspace-switcher-wrap');
+      const select = document.getElementById('workspace-switcher');
+      select.textContent = '';
+      workspaces.forEach((item) => {
+        const option = el('option', '', `${item.name} (${item.role})`);
+        option.value = item.id;
+        option.selected = item.id === root.dataset.workspaceId;
+        select.appendChild(option);
+      });
+      wrap.classList.remove('hidden');
+      wrap.classList.add('inline-flex');
+
+      select.addEventListener('change', async () => {
+        select.disabled = true;
+        const result = await api('/api/workspace/switch', {
+          method: 'POST',
+          body: JSON.stringify({ workspaceId: select.value }),
+        });
+        if (result.ok) {
+          window.location.reload();
+          return;
+        }
+        select.disabled = false;
+        notify(result.data.error || 'Não foi possível trocar de workspace.', 'error');
+        select.value = root.dataset.workspaceId;
+      });
+    }
+
+    loadPages();
+    loadDomains();
+    loadLeads();
+    loadOrders();
+    loadTeam();
+    loadAudit();
+    loadIntegrations();
+    loadWorkspaces();
+  </script>
+</Layout>

@@ -39,16 +39,16 @@ const pricingCards = PLANS.map((plan) => ({
 <Layout metadata={metadata}>
   <HeroText
     tagline="Planos e Preços"
-    title="Planos transparentes para vender mais com landing pages"
-    subtitle="Escolha entre assinatura mensal, anual (com 2 meses grátis) ou compre um template avulso direto no checkout."
+    title="Planos e preços de landing pages"
+    subtitle="Compare os valores dos ciclos mensal e anual ou consulte os preços dos templates avulsos."
   />
 
   <Prices
     id="planos"
     title="Escolha seu plano"
-    subtitle="Sem taxas escondidas. Em modo demonstração nenhuma cobrança real é processada."
+    subtitle="Valores em reais. A disponibilidade de cobrança depende da configuração do gateway no ambiente."
     currency="R$"
-    billingLabels={{ monthly: 'Mensal', yearly: 'Anual (-17%)' }}
+    billingLabels={{ monthly: 'Mensal', yearly: 'Anual' }}
     prices={pricingCards}
   />
 
@@ -56,7 +56,7 @@ const pricingCards = PLANS.map((plan) => ({
     id="comparativo"
     tagline="Compare em detalhes"
     title="O que está incluso em cada plano"
-    subtitle="A coluna destacada é a escolha preferida para campanhas de tráfego pago e infoprodutos."
+    subtitle="Compare os limites e recursos descritos para cada plano."
     firstColumnLabel="Recurso"
     columns={[
       { title: 'Starter', subtitle: 'R$ 97 / mês', callToAction: { text: 'Escolher', href: '/checkout?plan=starter' } },
@@ -75,31 +75,51 @@ const pricingCards = PLANS.map((plan) => ({
     rows={[
       { group: 'Páginas & Domínio', label: 'Landing pages ativas', values: ['1', '5', 'Ilimitadas'] },
       { group: 'Páginas & Domínio', label: 'Subdomínio .lancapage.com.br', values: [true, true, true] },
-      { group: 'Páginas & Domínio', label: 'Domínio próprio + SSL', values: [false, true, true] },
+      {
+        group: 'Páginas & Domínio',
+        label: 'Domínio próprio',
+        values: [false, 'Conforme configuração', 'Conforme configuração'],
+      },
       {
         group: 'Páginas & Domínio',
         label: 'Catálogo de templates',
         values: ['3 essenciais', 'Todos os 6', 'Todos + futuros'],
       },
-      { group: 'Conversão & Vendas', label: 'Captura de leads e WhatsApp', values: [true, true, true] },
+      {
+        group: 'Conversão & Vendas',
+        label: 'Captura de leads e WhatsApp',
+        values: ['Conforme configuração', 'Conforme configuração', 'Conforme configuração'],
+      },
       {
         group: 'Conversão & Vendas',
         label: 'Checkout Pix / Cartão / Boleto',
         description: 'Via credenciais configuradas no .env (Stripe, Mercado Pago ou Asaas)',
-        values: [false, true, true],
+        values: [false, 'Credenciais necessárias', 'Credenciais necessárias'],
       },
-      { group: 'Conversão & Vendas', label: 'Pixel Meta, Google Ads e GA4', values: [false, true, true] },
-      { group: 'Conversão & Vendas', label: 'Testes A/B de headline e CTA', values: [false, true, true] },
-      { group: 'Agência & Código', label: 'Painel white-label', values: [false, false, true] },
-      { group: 'Agência & Código', label: 'Membros na equipe', values: ['1', '3', '10'] },
-      { group: 'Agência & Código', label: 'Exportação de código Astro', values: [false, false, true] },
-      { group: 'Suporte', label: 'Atendimento em português', values: ['E-mail', 'Prioritário', 'Dedicado + SLA'] },
+      {
+        group: 'Conversão & Vendas',
+        label: 'Configuração de pixel/analytics em 1 clique',
+        values: [false, false, false],
+      },
+      { group: 'Conversão & Vendas', label: 'Ferramenta de testes A/B', values: [false, false, false] },
+      { group: 'Agência & Código', label: 'Painel white-label', values: [false, false, false] },
+      {
+        group: 'Agência & Código',
+        label: 'Membros na equipe',
+        values: ['Não especificado', 'Não especificado', 'Não especificado'],
+      },
+      { group: 'Agência & Código', label: 'Exportação de código pelo painel', values: [false, false, false] },
+      {
+        group: 'Suporte',
+        label: 'Atendimento / SLA',
+        values: ['Não especificado', 'Não especificado', 'SLA não confirmado'],
+      },
     ]}
   />
 
   <Features3
-    title="Vantagens incluídas em todos os planos"
-    subtitle="Infraestrutura moderna para você focar na oferta e nos anúncios."
+    title="Informações sobre as opções de contratação"
+    subtitle="Confira os limites e as condições de cada opção antes de contratar."
     columns={2}
     items={[
       {
@@ -108,18 +128,18 @@ const pricingCards = PLANS.map((plan) => ({
         icon: 'tabler:shopping-bag',
       },
       {
-        title: 'Hospedagem estática ultrarrápida',
-        description: 'Páginas otimizadas para Core Web Vitals, reduzindo abandono em conexões móveis.',
+        title: 'Publicação e hospedagem',
+        description: 'A hospedagem e o desempenho dependem da configuração e do provedor utilizados.',
         icon: 'tabler:rocket',
       },
       {
-        title: 'Sem chaves expostas no código',
-        description: 'Gateways de pagamento e Supabase são configurados exclusivamente por variáveis de ambiente.',
+        title: 'Configuração de integrações',
+        description: 'Integrações externas exigem credenciais e configuração adequadas no ambiente de implantação.',
         icon: 'tabler:shield-lock',
       },
       {
-        title: 'Sem fidelidade abusiva',
-        description: 'Altere entre Starter, Pro e Agência conforme o volume de campanhas e clientes.',
+        title: 'Ciclos de cobrança',
+        description: 'Consulte as condições aplicáveis ao plano e ao ciclo de cobrança escolhido.',
         icon: 'tabler:arrows-exchange',
       },
     ]}
@@ -138,17 +158,19 @@ const pricingCards = PLANS.map((plan) => ({
       },
       {
         title: 'Envie seu briefing',
-        description: 'Preencha nome da oferta, domínio desejado e contato para acompanhar o projeto.',
+        description: 'Preencha os dados solicitados no fluxo de contratação.',
         icon: 'tabler:number-2',
       },
       {
-        title: 'Simule o pagamento',
-        description: 'Escolha Pix, cartão ou boleto no ambiente de demonstração sem custo algum.',
+        title: 'Confira as opções de pagamento',
+        description:
+          'O processamento real exige gateway habilitado e credenciais válidas no ambiente; confirme antes de concluir.',
         icon: 'tabler:number-3',
       },
       {
-        title: 'Acompanhe no painel',
-        description: 'Veja sua página criada em /dashboard, publique, pause ou exporte o briefing.',
+        title: 'Consulte os recursos do ambiente',
+        description:
+          'As opções de gerenciamento, domínio e publicação dependem dos recursos habilitados na implantação.',
         icon: 'tabler:number-4',
       },
     ]}
@@ -162,7 +184,7 @@ const pricingCards = PLANS.map((plan) => ({
 
   <CallToAction
     title="Quer ver um template funcionando agora?"
-    subtitle="Explore as prévias reais ou vá direto para o checkout em modo demonstração."
+    subtitle="Explore as demonstrações disponíveis e confira as opções de contratação."
     actions={[
       { variant: 'primary', text: 'Ir para o checkout', href: '/checkout' },
       { variant: 'secondary', text: 'Ver templates', href: '/templates' },

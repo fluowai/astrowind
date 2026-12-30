@@ -61,12 +61,12 @@ export const PLANS: SaasPlan[] = [
     maxPages: '1 landing page ativa',
     domainLabel: 'Subdomínio incluso',
     features: [
-      '1 landing page publicada em alta velocidade',
+      '1 landing page para personalizar e publicar',
       'Subdomínio gratuito (.lancapage.com.br)',
       'Botão flutuante de WhatsApp e captura de leads',
-      'SSL automático e CDN global',
+      'Publicação depende do ambiente configurado',
       'Acesso a 3 templates essenciais',
-      'SEO básico e Open Graph configurados',
+      'Campos de SEO básico e Open Graph para configurar',
     ],
     ctaText: 'Escolher Starter',
   },
@@ -84,12 +84,12 @@ export const PLANS: SaasPlan[] = [
     domainLabel: 'Domínio próprio',
     features: [
       'Até 5 landing pages publicadas simultaneamente',
-      'Domínio próprio ilimitado com DNS assistido',
-      'Todos os 6 templates de alta conversão',
-      'Integração pronta para Pix, cartão e boleto',
-      'Pixel Meta, Google Ads e GA4 em 1 clique',
-      'Testes A/B de headline e botão principal',
-      'Suporte prioritário em português',
+      'Domínio próprio, sujeito à configuração de DNS e hospedagem',
+      'Acesso aos 6 templates do catálogo',
+      'Checkout depende de gateway e credenciais configurados',
+      'Não inclui configuração automática de pixels ou analytics',
+      'Não inclui ferramenta de testes A/B',
+      'Consulte disponibilidade de atendimento em português',
     ],
     ctaText: 'Assinar plano Pro',
   },
@@ -101,14 +101,14 @@ export const PLANS: SaasPlan[] = [
     priceYearly: 4970,
     note: 'Mais margem para entregar páginas para clientes',
     maxPages: 'Páginas ilimitadas',
-    domainLabel: 'White-label completo',
+    domainLabel: 'Consulte opções de domínio',
     features: [
       'Landing pages ilimitadas para múltiplos clientes',
-      'Painel white-label com sua marca',
-      'Até 10 membros da equipe',
-      'Exportação do código-fonte Astro + Tailwind',
-      'Relatórios executivos de conversão por campanha',
-      'Onboarding dedicado e SLA comercial',
+      'Não inclui painel white-label',
+      'Limite de membros não especificado',
+      'Não inclui exportação de código pelo painel',
+      'Não inclui relatórios de conversão por campanha',
+      'Condições de atendimento a confirmar antes da contratação',
     ],
     ctaText: 'Falar / Assinar Agência',
   },
@@ -127,8 +127,8 @@ export const TEMPLATES: LandingTemplate[] = [
     imageAlt: 'Dashboard de métricas de marketing e captação de leads',
     standalonePrice: 249,
     includedFrom: 'Starter',
-    conversionLift: '+34% em leads',
-    deliveryTime: 'Pronto em 5 min',
+    conversionLift: 'Sem dado de aumento comprovado',
+    deliveryTime: 'Prazo depende da configuração',
     tags: ['Tráfego pago', 'Formulário curto', 'B2B & Clínicas'],
     highlights: ['Hero com proposta clara', 'Prova social acima da dobra', 'FAQ com Schema JSON-LD'],
   },
@@ -144,8 +144,8 @@ export const TEMPLATES: LandingTemplate[] = [
     imageAlt: 'Equipe analisando performance de vendas em notebooks',
     standalonePrice: 349,
     includedFrom: 'Pro',
-    conversionLift: '+41% em checkout',
-    deliveryTime: 'Pronto em 10 min',
+    conversionLift: 'Sem dado de aumento comprovado',
+    deliveryTime: 'Prazo depende da configuração',
     tags: ['Infoproduto', 'Oferta direta', 'Pix & Cartão'],
     highlights: ['Ancoragem de valor e bônus', 'Blocos de depoimentos reais', 'Seção de garantia de 7 dias'],
   },
@@ -161,8 +161,8 @@ export const TEMPLATES: LandingTemplate[] = [
     imageAlt: 'Ambiente moderno de trabalho com SaaS aberto no laptop',
     standalonePrice: 329,
     includedFrom: 'Pro',
-    conversionLift: '+29% em upgrades',
-    deliveryTime: 'Pronto em 8 min',
+    conversionLift: 'Sem dado de aumento comprovado',
+    deliveryTime: 'Prazo depende da configuração',
     tags: ['SaaS', 'Mensal/Anual', 'Comparativo'],
     highlights: ['Toggle mensal/anual nativo', 'Tabela comparativa de planos', 'Integração com CRM'],
   },
@@ -177,8 +177,8 @@ export const TEMPLATES: LandingTemplate[] = [
     imageAlt: 'Time de produto planejando lançamento de serviço',
     standalonePrice: 279,
     includedFrom: 'Starter',
-    conversionLift: '+26% em contatos',
-    deliveryTime: 'Pronto em 6 min',
+    conversionLift: 'Sem dado de aumento comprovado',
+    deliveryTime: 'Prazo depende da configuração',
     tags: ['Serviço local', 'E-commerce', 'High ticket'],
     highlights: ['Galeria de benefícios em grade', 'Seção de dúvidas frequentes', 'CTA para WhatsApp/Checkout'],
   },
@@ -193,10 +193,10 @@ export const TEMPLATES: LandingTemplate[] = [
     imageAlt: 'Arquitetura moderna simbolizando escala digital',
     standalonePrice: 199,
     includedFrom: 'Starter',
-    conversionLift: '+38% no CTR',
-    deliveryTime: 'Pronto em 4 min',
+    conversionLift: 'Sem dado de aumento comprovado',
+    deliveryTime: 'Prazo depende da configuração',
     tags: ['Meta Ads', 'Google Ads', 'Ultra leve'],
-    highlights: ['Zero distrações de navegação', 'Carregamento abaixo de 1s', 'Foco único em clique'],
+    highlights: ['Zero distrações de navegação', 'Desempenho depende da página e hospedagem', 'Foco único em clique'],
   },
   {
     slug: 'pre-launch',
@@ -209,8 +209,8 @@ export const TEMPLATES: LandingTemplate[] = [
     imageAlt: 'Foco visual criativo representando lançamento de produto',
     standalonePrice: 229,
     includedFrom: 'Pro',
-    conversionLift: '+47% na lista VIP',
-    deliveryTime: 'Pronto em 5 min',
+    conversionLift: 'Sem dado de aumento comprovado',
+    deliveryTime: 'Prazo depende da configuração',
     tags: ['Lista VIP', 'Countdown', 'Validação'],
     highlights: ['Contador regressivo nativo', 'Captura rápida de e-mail', 'Compartilhamento social otimizado'],
   },
@@ -221,7 +221,7 @@ export const TESTIMONIALS = [
     name: 'Mariana Costa',
     job: 'Head de Growth · Clínica Viva (exemplo)',
     testimonial:
-      'Saímos de páginas lentas em construtores pesados para landing pages que abrem instantaneamente no 4G. Nosso custo por lead no Meta Ads caiu logo na primeira semana.',
+      'Exemplo ilustrativo de uso: uma clínica pode adaptar este modelo para apresentar seus serviços e receber contatos.',
     rating: 5,
     image: {
       src: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80',
@@ -232,7 +232,7 @@ export const TESTIMONIALS = [
     name: 'Rafael Mendes',
     job: 'Fundador · Agência Pulso Digital (exemplo)',
     testimonial:
-      'Antes levávamos 5 dias para subir uma página de campanha para cada cliente. Com o catálogo e o briefing padronizado da LançaPage, entregamos no mesmo dia com margem muito melhor.',
+      'Exemplo ilustrativo de uso: uma agência pode explorar os modelos do catálogo como ponto de partida para campanhas de clientes.',
     rating: 5,
     image: {
       src: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
@@ -243,7 +243,7 @@ export const TESTIMONIALS = [
     name: 'Camila Rocha',
     job: 'Criadora de Produto · Método Foco (exemplo)',
     testimonial:
-      'O que mais gostei foi não ficar refém de plataforma fechada. A página é rápida, pronta para Pix e cartão e ainda posso exportar o código Astro quando precisar escalar.',
+      'Exemplo ilustrativo de uso: um negócio digital pode adaptar um modelo de página para apresentar uma oferta.',
     rating: 5,
     image: {
       src: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80',
@@ -254,34 +254,34 @@ export const TESTIMONIALS = [
 
 export const SAAS_FAQS = [
   {
-    title: 'O checkout e o painel já estão cobrando de verdade?',
+    title: 'O checkout e os recursos estão disponíveis em qualquer implantação?',
     description:
-      'Não. Nesta versão o checkout e o painel operam em <strong>modo demonstração local</strong> (salvo no seu navegador via <code>localStorage</code>), sem nenhuma cobrança real e sem chaves de produção gravadas no código. As variáveis para plugar Stripe, Mercado Pago, Asaas e Supabase já estão documentadas em <code>.env.example</code>.',
+      'O projeto contém páginas e código de integração configurável. A disponibilidade de cada recurso depende da implantação, das credenciais e dos serviços conectados. Confirme a configuração no ambiente antes de usar pagamentos ou considerar o serviço pronto para produção.',
   },
   {
     title: 'Posso comprar apenas uma landing page avulsa em vez de assinar?',
     description:
-      'Sim. No fluxo de checkout você pode alternar entre <strong>assinatura mensal/anual</strong> (Starter, Pro ou Agência) e <strong>compra avulsa de template</strong>, escolhendo o modelo que melhor se adapta à sua campanha.',
+      'Os preços de assinatura e os valores avulsos do catálogo aparecem nesta página. A contratação depende das opções efetivamente habilitadas no checkout.',
   },
   {
-    title: 'Como funcionam as prévias ao vivo dos templates?',
+    title: 'Como conheço os templates?',
     description:
-      'Cada template do catálogo abre uma página real e navegável construída em Astro v7 + Tailwind CSS v4 (ex.: Captação de Leads, Página de Vendas, Assinatura/SaaS, Pré-Lançamento), permitindo testar desktop, celular e modo escuro antes de escolher.',
+      'Consulte as demonstrações disponíveis no catálogo para conhecer a estrutura visual dos modelos antes de escolher.',
   },
   {
     title: 'Consigo usar meu próprio domínio e integrar Pix ou WhatsApp?',
     description:
-      'A arquitetura suporta domínio próprio (planos Pro e Agência), botão direto para WhatsApp e ganchos para gateways brasileiros (Mercado Pago / Asaas) ou internacionais (Stripe) assim que as credenciais forem adicionadas no ambiente de deploy.',
+      'As opções de domínio, WhatsApp e pagamento dependem dos recursos habilitados na implantação. Gateways exigem credenciais válidas e configuração; confirme a disponibilidade antes de contratar.',
   },
   {
     title: 'Qual a vantagem técnica sobre construtores tradicionais de landing page?',
     description:
-      'O site gera HTML/CSS estático ultraleve com Astro v7, Tailwind CSS v4, otimização nativa de imagens e quase zero JavaScript bloqueante — o que melhora Core Web Vitals, qualidade no Google Ads e conversão no mobile.',
+      'O projeto usa Astro e Tailwind CSS. Desempenho, indicadores Core Web Vitals e resultados de anúncios variam conforme conteúdo, configuração e hospedagem; não há garantia de pontuação ou aumento de conversões.',
   },
   {
     title: 'Fico preso à plataforma ou tenho acesso ao código?',
     description:
-      'Sem lock-in. A base é open source sob licença MIT (AstroWind). No plano Agência — e neste próprio repositório — você pode versionar, personalizar e publicar em Vercel, Netlify, Cloudflare Pages ou servidor próprio.',
+      'O código deste projeto parte do AstroWind, sob licença MIT. Isso não significa que exista exportação de código pelo produto ou que todos os planos incluam suporte para publicação em outros provedores.',
   },
 ];
 
@@ -309,10 +309,10 @@ export const INTEGRATIONS_SPEC: IntegrationInfo[] = [
   },
   {
     id: 'supabase',
-    name: 'Supabase',
-    category: 'Banco & Auth',
-    envKeys: ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'],
-    description: 'Persistência de contas, pedidos, briefings, leads e domínios customizados.',
+    name: 'PostgreSQL / Resend',
+    category: 'Banco & E-mail',
+    envKeys: ['DATABASE_URL', 'RESEND_API_KEY', 'EMAIL_FROM'],
+    description: 'Banco relacional em produção (compatível com Supabase Postgres/RDS/Neon) e e-mail transacional.',
   },
 ];
 

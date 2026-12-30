@@ -18,9 +18,9 @@ import favIconSvg from '~/assets/favicons/favicon.svg';
 import { PLANS, SAAS_FAQS, TESTIMONIALS } from '~/data/saas';
 
 const metadata = {
-  title: 'LançaPage — SaaS de Landing Pages de Alta Conversão',
+  title: 'LançaPage — Templates e páginas de campanha',
   description:
-    'Crie, personalize e publique landing pages profissionais em minutos. Templates validados para tráfego pago, Pix, WhatsApp e assinaturas SaaS.',
+    'Conheça templates de landing pages, compare planos e veja opções de checkout e publicação conforme a configuração disponível.',
   ignoreTitleTemplate: true,
 };
 
@@ -85,7 +85,7 @@ const pricingCards = PLANS.map((plan) => ({
   <!-- Hero ******************* -->
   <Hero
     badge="SaaS de Landing Pages · Base Astro v7"
-    tagline="Feito para vender mais no Brasil"
+    tagline="Templates de landing pages para o Brasil"
     actions={[
       {
         variant: 'primary',
@@ -101,13 +101,11 @@ const pricingCards = PLANS.map((plan) => ({
       },
     ]}
   >
-    <Fragment slot="title">
-      Landing pages que <span class="text-primary">vendem</span>, prontas para publicar em minutos
-    </Fragment>
+    <Fragment slot="title"> Templates de landing page para apresentar sua oferta </Fragment>
 
     <Fragment slot="subtitle">
-      Escolha um template validado, personalize sua oferta e acompanhe seus pedidos em um só painel. Velocidade extrema
-      para Meta Ads, Google Ads, Pix e WhatsApp — sem depender de construtores lentos.
+      Explore modelos para diferentes objetivos e personalize o conteúdo da sua oferta. Recursos de publicação,
+      pagamentos e integrações dependem da configuração do ambiente.
     </Fragment>
 
     <Fragment slot="image">
@@ -120,9 +118,9 @@ const pricingCards = PLANS.map((plan) => ({
     id="prova"
     classes={{ container: '!pt-4 !pb-12 md:!pb-16' }}
     items={[
-      { value: '99+', label: 'score de velocidade (estático)', icon: 'tabler:gauge', color: 'text-emerald-500' },
+      { value: 'Astro', label: 'base do projeto', icon: 'tabler:code', color: 'text-emerald-500' },
       { value: '6', label: 'templates com prévia ao vivo', icon: 'tabler:layout-dashboard', color: 'text-indigo-500' },
-      { value: 'Pix', label: 'fluxo pronto p/ Mercado Pago e Asaas', icon: 'tabler:qrcode', color: 'text-sky-500' },
+      { value: 'Checkout', label: 'conforme configuração', icon: 'tabler:credit-card', color: 'text-sky-500' },
       { value: 'MIT', label: 'código aberto, sem lock-in', icon: 'tabler:license', color: 'text-amber-500' },
     ]}
   />
@@ -131,31 +129,30 @@ const pricingCards = PLANS.map((plan) => ({
   <Features
     id="recursos"
     tagline="Por que LançaPage"
-    title="Tudo o que sua página precisa para transformar cliques em vendas"
-    subtitle="Unimos a velocidade do Astro v7 + Tailwind CSS v4 com a jornada completa de um SaaS comercial de landing pages."
+    title="Recursos e opções para criar páginas"
+    subtitle="Explore o catálogo e conheça os recursos descritos para cada plano. A disponibilidade depende da implantação."
     items={[
       {
-        title: 'Velocidade que reduz seu CPC',
+        title: 'Estrutura baseada em Astro',
         description:
-          'HTML e CSS otimizados no build entregam carregamento instantâneo no 4G, melhorando taxa de retenção e índice de qualidade no Google Ads.',
+          'O projeto usa Astro. O desempenho final depende do conteúdo, dos recursos usados e da hospedagem, sem garantia de resultados em anúncios.',
         icon: 'tabler:bolt',
       },
       {
-        title: 'Pronto para Pix, Cartão e Boleto',
+        title: 'Opções de checkout',
         description:
-          'Checkout transparente em modo demonstração local, preparado para plugar Stripe, Mercado Pago ou Asaas via variáveis de ambiente.',
+          'O código prevê integrações configuráveis com provedores de pagamento. Para uso real são necessárias credenciais e configuração no ambiente.',
         icon: 'tabler:credit-card',
       },
       {
-        title: 'Painel do cliente incluso',
+        title: 'Painel e publicação',
         description:
-          'Gerencie páginas publicadas, alterne status, exporte briefings em JSON e acompanhe pedidos salvos localmente sem sair da aplicação.',
+          'Consulte o painel disponível na implantação para verificar quais funções de gerenciamento e publicação estão habilitadas.',
         icon: 'tabler:layout-kanban',
       },
       {
-        title: 'SEO e Schema automáticos',
-        description:
-          'Metatags Open Graph, sitemap, robots.txt e dados estruturados JSON-LD (WebSite, SoftwareApplication e FAQPage) prontos.',
+        title: 'Apresentação e metadados',
+        description: 'Há campos de metadados para apresentação do site; revise a configuração antes de publicar.',
         icon: 'tabler:seo',
       },
       {
@@ -181,8 +178,8 @@ const pricingCards = PLANS.map((plan) => ({
   <TemplateShowcase
     id="templates"
     tagline="Templates de Alta Conversão"
-    title="Teste cada página ao vivo antes de decidir"
-    subtitle="Filtre por objetivo, abra a demonstração real navegável e inicie o briefing em segundos."
+    title="Veja as demonstrações do catálogo"
+    subtitle="Consulte as demonstrações disponíveis e compare os modelos por objetivo."
     showViewAll
   />
 
@@ -190,7 +187,7 @@ const pricingCards = PLANS.map((plan) => ({
   <Steps
     id="como-funciona"
     tagline="Como funciona"
-    title="Do template escolhido à página pronta em 3 passos simples"
+    title="Explore o catálogo e as opções de contratação"
     items={[
       {
         title: '1. Escolha o template ou plano',
@@ -201,13 +198,13 @@ const pricingCards = PLANS.map((plan) => ({
       {
         title: '2. Preencha o briefing no checkout',
         description:
-          'Informe nome do projeto, segmento, domínio desejado, WhatsApp e forma de pagamento (em modo demo, nenhuma cobrança é feita).',
+          'Crie sua conta, selecione plano ou template e inicie o checkout integrado ao gateway configurado no ambiente (Stripe, Mercado Pago ou Asaas).',
         icon: 'tabler:clipboard-list',
       },
       {
-        title: '3. Gerencie tudo no painel',
+        title: '3. Confira as opções disponíveis',
         description:
-          'Seu pedido aparece imediatamente no painel do cliente com ações para publicar, pausar, duplicar ou exportar o briefing em JSON.',
+          'A publicação, os domínios e o gerenciamento de leads variam conforme os recursos habilitados no ambiente.',
         icon: 'tabler:rocket',
       },
     ]}
@@ -221,10 +218,10 @@ const pricingCards = PLANS.map((plan) => ({
   <Pricing
     id="planos"
     tagline="Planos e Preços"
-    title="Comece pequeno ou escale para dezenas de clientes"
-    subtitle="Valores em reais (R$). Alterne entre cobrança mensal e anual para economizar 2 meses."
+    title="Compare os planos disponíveis"
+    subtitle="Valores em reais (R$). Confira o preço e o ciclo de cobrança de cada plano."
     currency="R$"
-    billingLabels={{ monthly: 'Mensal', yearly: 'Anual (-17%)' }}
+    billingLabels={{ monthly: 'Mensal', yearly: 'Anual' }}
     prices={pricingCards}
   >
     <Fragment slot="bg">
@@ -235,9 +232,9 @@ const pricingCards = PLANS.map((plan) => ({
   <!-- Testimonials *********** -->
   <Testimonials
     id="depoimentos"
-    tagline="Histórias ilustrativas"
-    title="Pensado para quem vive de conversão"
-    subtitle="Exemplos de uso de clínicas, agências e infoprodutores que precisam lançar rápido sem abrir mão de performance."
+    tagline="Exemplos ilustrativos"
+    title="Exemplos de uso dos templates"
+    subtitle="Os relatos exibidos são ilustrativos, não depoimentos verificados de clientes nem evidência de resultados."
     testimonials={TESTIMONIALS}
     columns={3}
   />
@@ -247,7 +244,7 @@ const pricingCards = PLANS.map((plan) => ({
     id="faqs"
     tagline="Dúvidas Frequentes"
     title="Tudo o que você precisa saber antes de começar"
-    subtitle="Transparência total sobre o modo demonstração, pagamentos, código aberto e hospedagem."
+    subtitle="Confira as informações sobre templates, integrações e configuração."
     schema
     items={SAAS_FAQS}
   >
@@ -261,24 +258,24 @@ const pricingCards = PLANS.map((plan) => ({
     actions={[
       {
         variant: 'primary',
-        text: 'Criar minha página (demo)',
-        href: '/checkout',
+        text: 'Criar conta grátis',
+        href: '/register',
         icon: 'tabler:arrow-right',
       },
       {
         variant: 'secondary',
-        text: 'Abrir painel',
-        href: '/dashboard',
+        text: 'Entrar no painel',
+        href: '/login',
         icon: 'tabler:layout-dashboard',
       },
     ]}
   >
     <Fragment slot="title">
-      Pronto para lançar sua próxima <span class="text-primary">landing page</span>?
+      Quer conhecer os templates de <span class="text-primary">landing page</span>?
     </Fragment>
 
     <Fragment slot="subtitle">
-      Experimente agora o checkout simulado e veja o pedido aparecer na hora dentro do painel do cliente.
+      Explore o catálogo e confira as opções de conta, publicação e pagamento disponíveis no ambiente.
     </Fragment>
   </CallToAction>
 </Layout>

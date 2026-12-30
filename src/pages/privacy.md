@@ -5,40 +5,36 @@ layout: '~/layouts/MarkdownLayout.astro'
 
 _Última atualização_: 30 de dezembro de 2026
 
-> **Aviso de modo demonstração.** Esta política é um modelo base alinhado à Lei Geral de Proteção de Dados (LGPD — Lei nº 13.709/2018) para a aplicação **LançaPage**. Substitua os dados da empresa controladora e revise juridicamente antes de operar em produção.
+> **Nota de governança.** Este documento é um modelo base alinhado à Lei Geral de Proteção de Dados (LGPD — Lei nº 13.709/2018) para a operação da plataforma **LançaPage**. Preencha os dados societários do controlador e submeta à revisão jurídica antes de abrir vendas públicas.
 
-A **LançaPage** valoriza a privacidade de visitantes, leads e clientes. Este documento explica como informações são tratadas nesta aplicação.
+A **LançaPage** valoriza a privacidade de visitantes, leads e clientes. Este documento descreve como os dados são tratados pela aplicação em modo produção.
 
-## 1. Funcionamento em modo demonstração local
+## 1. Dados coletados e persistência
 
-Enquanto `PUBLIC_CHECKOUT_MODE=demo` estiver ativo:
+Os dados abaixo são persistidos no banco de dados relacional configurado no ambiente (`DATABASE_URL` — PostgreSQL em produção ou SQLite local em testes/homologação):
 
-- os dados preenchidos no **Checkout & Briefing** (`/checkout`) e gerenciados no **Painel** (`/dashboard`) são gravados apenas no `localStorage` do seu navegador (`lancapage_orders_v1` e `lancapage_pages_v1`);
-- o formulário de **Contato** (`/contact`) apenas valida e confirma localmente o envio em tela, sem transmissão a servidor externo;
-- nenhum dado de cartão de crédito, senha bancária ou chave de produção é coletado ou armazenado;
-- você pode apagar os registros locais nas configurações do navegador; a opção de restaurar dados demo do painel substitui os registros por dados ilustrativos.
+- **Conta e acesso**: nome, e-mail, hash de senha (`scrypt`), papel no workspace (RBAC) e sessões revogáveis identificadas por hash SHA-256;
+- **Landing pages e leads**: conteúdo versionado das páginas publicadas, domínios customizados e leads enviados voluntariamente nos formulários públicos (`/p/[slug]`);
+- **Contato comercial**: mensagens enviadas pelo formulário `/contact`;
+- **Pedidos e faturamento**: identificador do pedido, plano/template escolhido, status de pagamento e eventos de webhook (sem armazenar número completo de cartão ou CVV — dados sensíveis permanecem exclusivamente nos gateways PCI-DSS: Stripe, Mercado Pago ou Asaas);
+- **Auditoria e segurança**: registros técnicos de ações sensíveis (`audit_logs`) para prevenção a fraude e rastreabilidade multi-tenant.
 
-## 2. Dados tratados em produção (após integração)
+## 2. Cookies e armazenamento local
 
-Ao conectar backend, banco de dados (ex.: Supabase) e gateway de pagamento (ex.: Stripe, Mercado Pago ou Asaas), os seguintes dados podem ser tratados para execução de contrato e atendimento:
+- `lp_session`: cookie **HTTP-only** e `SameSite=Lax` (com flag `Secure` em HTTPS/produção) usado exclusivamente para autenticação;
+- `lp_csrf`: cookie técnico de proteção contra CSRF (_double-submit token_);
+- `localStorage.theme`: usado apenas para lembrar a preferência de tema claro/escuro.
 
-- identificação e contato (nome, e-mail, WhatsApp e empresa);
-- informações de briefing (objetivo da campanha, público-alvo, oferta, domínio desejado e referências);
-- registros técnicos mínimos de pedido, status de pagamento e prevenção a fraude (dados sensíveis de pagamento permanecem sob responsabilidade do gateway certificado PCI-DSS);
-- métricas agregadas de navegação, se forem implementadas com consentimento aplicável.
+Nenhum dado de conta, pedido, lead ou pagamento é salvo em `localStorage`.
 
 ## 3. Direitos do titular (LGPD)
 
 Em conformidade com a LGPD, o titular pode solicitar confirmação de tratamento, acesso, correção, anonimização, portabilidade ou eliminação de seus dados pessoais, bem como revogar consentimentos previamente concedidos.
 
-## 4. Cookies e armazenamento local
+## 4. Segurança técnica
 
-O tema selecionado (claro/escuro) e os registros de demonstração utilizam armazenamento local do navegador. Não há cookies de publicidade de terceiros ativados por padrão.
+A aplicação aplica headers de segurança (CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`), isolamento multi-tenant por `workspace_id`, rate limiting, sanitização XSS estrita na renderização de páginas publicadas e verificação criptográfica de assinatura nos webhooks de pagamento.
 
-## 5. Segurança
+## 5. Contato e encarregado (DPO)
 
-Em produção, recomenda-se uso obrigatório de HTTPS, variáveis de ambiente protegidas no provedor de hospedagem (nunca commitadas no repositório), autenticação segura e controle de acesso baseado em funções (RLS no Supabase).
-
-## 6. Contato do encarregado (DPO)
-
-O formulário de [Contato](/contact) é apenas demonstrativo e não envia mensagens. Antes do lançamento, configure um canal real de contato para exercício dos direitos dos titulares e informe aqui os dados do controlador e do encarregado, quando aplicável.
+Solicitações podem ser enviadas pelo formulário de [Contato](/contact) (registrado diretamente no banco de dados da plataforma) ou pelo e-mail configurado no ambiente de produção (`contato@lancapage.com.br`).

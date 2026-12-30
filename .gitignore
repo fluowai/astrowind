@@ -15,6 +15,14 @@ pnpm-debug.log*
 # environment variables
 .env
 .env.production
+.env.local
+.env.*.local
+
+# local runtime database files
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
 
 # macOS-specific files
 .DS_Store
