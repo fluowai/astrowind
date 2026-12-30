@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -150,8 +150,8 @@ function rewriteImageEndpoints(html) {
 function injectPreviewNotice(html, route) {
   const is404 = route === '/404';
   const badgeText = is404
-    ? 'Preview estático Cloudflare (PR #1): rotas SSR (/login, /dashboard, /checkout, /p/[slug], /api/*) exigem Node.js; dist/server/ protegido e billing bloqueado com 503 BILLING_NOT_READY.'
-    : 'Preview estático Cloudflare · PR #1 · feat/saas-landing-pages · dist/server/ protegido · rotas SSR indisponíveis neste preview · billing 503 BILLING_NOT_READY';
+    ? 'Prévia estática Cloudflare (PR #1): acesso à conta, painel, formulários, publicação e pagamentos exigem uma implantação com servidor.'
+    : 'Prévia estática Cloudflare · Conta, painel, formulários, publicação e pagamentos indisponíveis nesta prévia';
 
   const quickLinks = is404
     ? `<span style="margin-left:8px;white-space:nowrap;"><a href="/" style="text-decoration:underline;font-weight:600;color:inherit;">Início</a> · <a href="/original" style="text-decoration:underline;font-weight:600;color:inherit;">Original</a> · <a href="/templates" style="text-decoration:underline;font-weight:600;color:inherit;">Templates</a> · <a href="/blog/" style="text-decoration:underline;font-weight:600;color:inherit;">Blog</a></span>`
@@ -165,25 +165,40 @@ function injectPreviewNotice(html, route) {
   return `${html}\n${notice}`;
 }
 
-function sanitizeHtmlForStaticPreview(html, baseUrl, route) {
+function finalizeStaticHtml(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      finalizeStaticHtml(path);
+    } else if (entry.isFile() && entry.name.endsWith('.html')) {
+      let html = readFileSync(path, 'utf8');
+      // Formulários reais exigem servidor. Preservar method="dialog", usado para fechar diálogos.
+      html = html.replace(/<form\b[^>]*>/gi, (formTag) => {
+        if (/\bmethod\s*=\s*["']dialog["']/i.test(formTag)) return formTag;
+        const notice =
+          '<p role="note" style="font-size:0.875rem;color:#64748b;">Formulário indisponível nesta prévia estática.</p>';
+        return `${notice}${formTag.replace(/^<form\b/i, '<form inert aria-disabled="true"')}`;
+      });
+      if (/<meta\s+name=["']robots["']/i.test(html)) {
+        html = html.replace(
+          /<meta\s+name=["']robots["']\s+content=["'][^"']*["']\s*\/?>/i,
+          '<meta name="robots" content="noindex, nofollow">'
+        );
+      } else if (html.includes('</head>')) {
+        html = html.replace('</head>', '<meta name="robots" content="noindex, nofollow">\n</head>');
+      }
+      html = injectPreviewNotice(html, path === join(outDir, '404.html') ? '/404' : '');
+      writeFileSync(path, html, 'utf8');
+    }
+  }
+}
+
+function sanitizeHtmlForStaticPreview(html, baseUrl) {
   let out = html;
   // Garantir que URLs locais efêmeras não vazem no HTML
   out = out.replaceAll(baseUrl, 'https://lancapage.com.br');
   // Reescrever endpoints SSR /_image para os ativos estáticos em /_astro/
   out = rewriteImageEndpoints(out);
-  // Previews de PR nunca devem ser indexados
-  if (/<meta\s+name=["']robots["']/i.test(out)) {
-    out = out.replace(
-      /<meta\s+name=["']robots["']\s+content=["'][^"']*["']\s*\/?>/i,
-      '<meta name="robots" content="noindex, nofollow">'
-    );
-  } else if (out.includes('</head>')) {
-    out = out.replace('</head>', '<meta name="robots" content="noindex, nofollow">\n</head>');
-  }
-
-  if (route === '/' || route === '/original' || route === '/404') {
-    out = injectPreviewNotice(out, route);
-  }
   return out;
 }
 
@@ -226,7 +241,8 @@ let childLogs = '';
 const child = spawn(process.execPath, [distServerEntry], {
   cwd: rootDir,
   env: {
-    ...process.env,
+    PATH: process.env.PATH,
+    HOME: tempDbDir,
     HOST: '127.0.0.1',
     PORT: String(port),
     NODE_ENV: 'production',
@@ -255,13 +271,13 @@ try {
       throw new Error(`Falha ao pré-renderizar ${route}: HTTP ${res.status}\n${childLogs}`);
     }
     const html = await res.text();
-    writeRouteHtml(route, sanitizeHtmlForStaticPreview(html, baseUrl, route));
+    writeRouteHtml(route, sanitizeHtmlForStaticPreview(html, baseUrl));
   }
 
   // Capturar página 404 real do AstroWind
   const res404 = await fetch(`${baseUrl}/__cf-preview-404-template__`);
   const html404 = await res404.text();
-  writeRouteHtml('/404', sanitizeHtmlForStaticPreview(html404, baseUrl, '/404'));
+  writeRouteHtml('/404', sanitizeHtmlForStaticPreview(html404, baseUrl));
 } finally {
   if (!child.killed) {
     child.kill('SIGTERM');
@@ -296,6 +312,7 @@ const headersContent = [
 ].join('\n');
 writeFileSync(join(outDir, '_headers'), headersContent, 'utf8');
 
+finalizeStaticHtml(outDir);
 ensureSafeOutputDir(outDir);
 console.log(
   `[cf-preview] dist-cloudflare gerado com layout real AstroWind (${STATIC_ROUTES.length} rotas + 404.html, sem artefatos de dist/server/).`

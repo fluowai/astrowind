@@ -57,11 +57,25 @@ describe('configuração segura do preview Cloudflare', () => {
     assert.match(indexHtml, /<footer[\s>]/i, 'index.html deve conter footer real do AstroWind');
     assert.match(indexHtml, /hero-image/i, 'index.html deve exibir a imagem hero original do AstroWind');
     assert.ok(!indexHtml.includes('/_image?'), 'index.html não deve conter endpoint SSR /_image?');
-    assert.match(indexHtml, /503 BILLING_NOT_READY/);
-    assert.match(indexHtml, /dist\/server\//);
+    assert.match(indexHtml, /Prévia estática Cloudflare/);
+    assert.match(indexHtml, /pagamentos indisponíveis nesta prévia/);
 
     const originalHtml = readFileSync(join(outDir, 'original', 'index.html'), 'utf8');
     assert.match(originalHtml, /hero-image/i, 'original/index.html deve exibir a imagem hero original');
     assert.ok(!originalHtml.includes('/_image?'), 'original/index.html não deve conter endpoint SSR /_image?');
+  });
+
+  it('desativa formulários de envio sem quebrar o fechamento de diálogos', () => {
+    const outDir = resolve('dist-cloudflare');
+    if (!existsSync(outDir)) return;
+    for (const page of ['contact', 'blog', 'landing/lead-generation', 'landing/pre-launch', 'landing/subscription']) {
+      const html = readFileSync(join(outDir, page, 'index.html'), 'utf8');
+      assert.match(html, /<form inert aria-disabled="true"/i, `${page}: formulário deve estar inativo`);
+      assert.match(html, /Formulário indisponível nesta prévia estática/);
+      assert.match(html, /Prévia estática Cloudflare/);
+      assert.match(html, /<meta name="robots" content="noindex, nofollow">/i);
+    }
+    const product = readFileSync(join(outDir, 'landing/product/index.html'), 'utf8');
+    assert.match(product, /<form method="dialog"/i, 'o formulário que fecha o diálogo deve continuar ativo');
   });
 });
