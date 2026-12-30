@@ -26,7 +26,7 @@ describe('configuração segura do preview Cloudflare', () => {
     assert.notEqual(parsed.assets?.directory, './dist');
   });
 
-  it('dist-cloudflare existe após build e não expõe artefatos SSR/sensíveis', () => {
+  it('dist-cloudflare existe após build, renderiza layout real AstroWind e não expõe artefatos SSR/sensíveis', () => {
     const outDir = resolve('dist-cloudflare');
     if (!existsSync(outDir)) {
       return;
@@ -34,6 +34,9 @@ describe('configuração segura do preview Cloudflare', () => {
 
     assert.ok(existsSync(join(outDir, 'index.html')), 'index.html ausente em dist-cloudflare');
     assert.ok(existsSync(join(outDir, '404.html')), '404.html ausente em dist-cloudflare');
+    assert.ok(existsSync(join(outDir, 'original', 'index.html')), 'original/index.html ausente em dist-cloudflare');
+    assert.ok(existsSync(join(outDir, 'templates', 'index.html')), 'templates/index.html ausente em dist-cloudflare');
+    assert.ok(existsSync(join(outDir, 'pricing', 'index.html')), 'pricing/index.html ausente em dist-cloudflare');
 
     const topEntries = readdirSync(outDir);
     assert.ok(!topEntries.includes('server'), 'dist-cloudflare não deve conter server/');
@@ -49,7 +52,16 @@ describe('configuração segura do preview Cloudflare', () => {
     );
 
     const indexHtml = readFileSync(join(outDir, 'index.html'), 'utf8');
+    assert.match(indexHtml, /\/_astro\//, 'index.html deve carregar estilos/assets reais em /_astro/');
+    assert.match(indexHtml, /<header[\s>]/i, 'index.html deve conter header real do AstroWind');
+    assert.match(indexHtml, /<footer[\s>]/i, 'index.html deve conter footer real do AstroWind');
+    assert.match(indexHtml, /hero-image/i, 'index.html deve exibir a imagem hero original do AstroWind');
+    assert.ok(!indexHtml.includes('/_image?'), 'index.html não deve conter endpoint SSR /_image?');
     assert.match(indexHtml, /503 BILLING_NOT_READY/);
     assert.match(indexHtml, /dist\/server\//);
+
+    const originalHtml = readFileSync(join(outDir, 'original', 'index.html'), 'utf8');
+    assert.match(originalHtml, /hero-image/i, 'original/index.html deve exibir a imagem hero original');
+    assert.ok(!originalHtml.includes('/_image?'), 'original/index.html não deve conter endpoint SSR /_image?');
   });
 });

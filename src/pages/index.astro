@@ -2,7 +2,7 @@
 import Layout from '~/layouts/PageLayout.astro';
 
 import Hero from '~/components/widgets/Hero.astro';
-import HeroMockup from '~/components/saas/HeroMockup.astro';
+import Note from '~/components/widgets/Note.astro';
 import SocialProof from '~/components/widgets/SocialProof.astro';
 import Features from '~/components/widgets/Features.astro';
 import TemplateShowcase from '~/components/saas/TemplateShowcase.astro';
@@ -84,34 +84,38 @@ const pricingCards = PLANS.map((plan) => ({
 
   <!-- Hero ******************* -->
   <Hero
-    badge="SaaS de Landing Pages · Base Astro v7"
     tagline="Templates de landing pages para o Brasil"
     actions={[
       {
         variant: 'primary',
-        text: 'Começar agora',
-        href: '/checkout',
+        text: 'Explorar templates',
+        href: '/templates',
         icon: 'tabler:rocket',
       },
       {
-        variant: 'secondary',
-        text: 'Explorar templates',
-        href: '/templates',
-        icon: 'tabler:layout-grid',
+        text: 'Ver planos',
+        href: '#planos',
       },
     ]}
+    image={{ src: '~/assets/images/hero-image.png', alt: 'LançaPage — Templates de landing page com Astro v7' }}
   >
-    <Fragment slot="title"> Templates de landing page para apresentar sua oferta </Fragment>
+    <Fragment slot="title">
+      Landing pages de alto nível com <span class="text-accent dark:text-white">Astro v7</span> + Tailwind CSS
+    </Fragment>
 
     <Fragment slot="subtitle">
-      Explore modelos para diferentes objetivos e personalize o conteúdo da sua oferta. Recursos de publicação,
-      pagamentos e integrações dependem da configuração do ambiente.
-    </Fragment>
-
-    <Fragment slot="image">
-      <HeroMockup />
+      <span class="font-semibold">LançaPage</span> reúne o visual consagrado do AstroWind em uma plataforma SaaS com templates
+      prontos, painel multi-tenant, versionamento e domínios customizados. Recursos de publicação e pagamentos dependem da
+      configuração do ambiente.
     </Fragment>
   </Hero>
+
+  <!-- Note ******************* -->
+  <Note
+    icon="tabler:info-square"
+    title="Base visual AstroWind:"
+    description="Design original responsivo, modo escuro nativo e componentes prontos para personalização."
+  />
 
   <!-- SocialProof ************ -->
   <SocialProof
@@ -170,7 +174,7 @@ const pricingCards = PLANS.map((plan) => ({
     ]}
   >
     <Fragment slot="bg">
-      <div class="absolute inset-0 bg-indigo-50/60 dark:bg-slate-900/40"></div>
+      <div class="absolute inset-0 bg-blue-50 dark:bg-transparent"></div>
     </Fragment>
   </Features>
 
@@ -225,7 +229,7 @@ const pricingCards = PLANS.map((plan) => ({
     prices={pricingCards}
   >
     <Fragment slot="bg">
-      <div class="absolute inset-0 bg-slate-50 dark:bg-slate-900/40"></div>
+      <div class="absolute inset-0 bg-blue-50/60 dark:bg-transparent"></div>
     </Fragment>
   </Pricing>
 
@@ -249,7 +253,7 @@ const pricingCards = PLANS.map((plan) => ({
     items={SAAS_FAQS}
   >
     <Fragment slot="bg">
-      <div class="absolute inset-0 bg-indigo-50/50 dark:bg-slate-900/40"></div>
+      <div class="absolute inset-0 bg-blue-50 dark:bg-transparent"></div>
     </Fragment>
   </FAQs>
 

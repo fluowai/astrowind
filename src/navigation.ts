@@ -83,6 +83,7 @@ export const footerData = {
     {
       title: 'Recursos',
       links: [
+        { text: 'Layout original (AstroWind)', href: getPermalink('/original') },
         { text: 'Demo SaaS', href: getPermalink('/homes/saas') },
         { text: 'Demo Startup', href: getPermalink('/homes/startup') },
         { text: 'Demo App Mobile', href: getPermalink('/homes/mobile-app') },

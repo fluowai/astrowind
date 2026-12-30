@@ -1,248 +1,212 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 
 const rootDir = process.cwd();
 const distClientDir = resolve(rootDir, 'dist', 'client');
+const distServerEntry = resolve(rootDir, 'dist', 'server', 'entry.mjs');
 const outDir = resolve(rootDir, 'dist-cloudflare');
 
-const FORBIDDEN_TOP_LEVEL = new Set(['server', 'node_modules']);
+const FORBIDDEN_DIRS = new Set(['server', 'node_modules']);
 const FORBIDDEN_EXTENSIONS = ['.sqlite', '.sqlite-shm', '.sqlite-wal', '.db', '.env'];
+const FORBIDDEN_FILES = new Set(['entry.mjs', 'virtual_astro_middleware.mjs']);
 
-function ensureSafeOutputDir(dir) {
+const STATIC_ROUTES = [
+  '/',
+  '/original',
+  '/templates',
+  '/pricing',
+  '/about',
+  '/services',
+  '/contact',
+  '/privacy',
+  '/terms',
+  '/homes/saas',
+  '/homes/startup',
+  '/homes/mobile-app',
+  '/homes/personal',
+  '/landing/product',
+  '/landing/sales',
+  '/landing/click-through',
+  '/landing/lead-generation',
+  '/landing/pre-launch',
+  '/landing/subscription',
+];
+
+function ensureSafeOutputDir(dir, isRoot = true) {
   const entries = readdirSync(dir, { withFileTypes: true });
   for (const entry of entries) {
-    if (FORBIDDEN_TOP_LEVEL.has(entry.name) || entry.name.startsWith('.env')) {
-      throw new Error(`Artefato não permitido detectado em dist-cloudflare: ${entry.name}`);
+    const fullPath = join(dir, entry.name);
+    if (entry.name.startsWith('.env') || FORBIDDEN_FILES.has(entry.name)) {
+      throw new Error(`Arquivo não permitido detectado em dist-cloudflare: ${fullPath}`);
     }
     if (FORBIDDEN_EXTENSIONS.some((ext) => entry.name.endsWith(ext))) {
-      throw new Error(`Arquivo sensível detectado em dist-cloudflare: ${entry.name}`);
+      throw new Error(`Arquivo sensível detectado em dist-cloudflare: ${fullPath}`);
     }
-    if (entry.name === 'entry.mjs' || entry.name === 'virtual_astro_middleware.mjs') {
-      throw new Error(`Arquivo SSR não permitido detectado em dist-cloudflare: ${entry.name}`);
+    if (entry.isDirectory()) {
+      if (isRoot && FORBIDDEN_DIRS.has(entry.name)) {
+        throw new Error(`Diretório não permitido detectado em dist-cloudflare: ${entry.name}`);
+      }
+      ensureSafeOutputDir(fullPath, false);
     }
   }
 }
 
-function buildIndexHtml() {
-  return `<!doctype html>
-<html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title>LançaPage — Preview Estático Cloudflare (PR #1)</title>
-    <style>
-      :root {
-        color-scheme: dark;
-        --bg: #090b13;
-        --card: #111827;
-        --border: #1f2937;
-        --text: #e5e7eb;
-        --muted: #9ca3af;
-        --accent: #6366f1;
-        --ok: #10b981;
-        --warn: #f59e0b;
+function getFreePort() {
+  return new Promise((resolvePort, reject) => {
+    const srv = createServer();
+    srv.unref();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      if (!addr || typeof addr === 'string') {
+        srv.close(() => reject(new Error('Não foi possível obter uma porta livre.')));
+        return;
       }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: var(--bg);
-        color: var(--text);
-        line-height: 1.55;
-      }
-      main {
-        max-width: 820px;
-        margin: 0 auto;
-        padding: 40px 20px 64px;
-      }
-      .badge {
-        display: inline-block;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        border: 1px solid rgba(245, 158, 11, 0.45);
-        background: rgba(245, 158, 11, 0.14);
-        color: #fcd34d;
-      }
-      h1 {
-        margin: 14px 0 10px;
-        font-size: clamp(1.7rem, 3.5vw, 2.3rem);
-        line-height: 1.15;
-      }
-      p { margin: 0 0 14px; color: var(--muted); }
-      .card {
-        margin-top: 20px;
-        padding: 18px 20px;
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        background: var(--card);
-      }
-      .card h2 {
-        margin: 0 0 10px;
-        font-size: 1rem;
-        color: var(--text);
-      }
-      ul {
-        margin: 0;
-        padding-left: 18px;
-        color: var(--muted);
-      }
-      li { margin: 6px 0; }
-      code {
-        padding: 2px 6px;
-        border-radius: 6px;
-        background: rgba(255, 255, 255, 0.08);
-        color: #f3f4f6;
-        font-size: 0.9em;
-      }
-      .links {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        margin-top: 12px;
-      }
-      .links a {
-        display: inline-block;
-        padding: 8px 14px;
-        border-radius: 8px;
-        border: 1px solid var(--border);
-        background: rgba(99, 102, 241, 0.16);
-        color: #e0e7ff;
-        text-decoration: none;
-        font-size: 0.92rem;
-        font-weight: 500;
-      }
-      .links a:hover { border-color: var(--accent); }
-      .status-ok { color: var(--ok); font-weight: 600; }
-      .status-warn { color: var(--warn); font-weight: 600; }
-      footer {
-        margin-top: 28px;
-        font-size: 0.85rem;
-        color: var(--muted);
-      }
-    </style>
-  </head>
-  <body>
-    <main>
-      <span class="badge">Preview Estático Cloudflare · PR #1 · Não é Produção</span>
-      <h1>LançaPage — Preview seguro sem runtime SSR</h1>
-      <p>
-        Este preview publica exclusivamente ativos estáticos seguros gerados em
-        <code>dist-cloudflare/</code>. O diretório <code>dist/server/</code>
-        (código de servidor, autenticação, banco, migrations, webhooks e billing)
-        <strong>não é publicado</strong> como asset estático.
-      </p>
-
-      <section class="card">
-        <h2>Por que as rotas SaaS não rodam neste preview estático?</h2>
-        <ul>
-          <li>A aplicação principal usa <code>output: 'server'</code> com <code>@astrojs/node</code> (standalone).</li>
-          <li>Os módulos de servidor dependem de <code>node:sqlite</code>, <code>pg</code>, <code>node:fs</code>, <code>node:path</code> e <code>node:dns/promises</code>.</li>
-          <li>Rotas como <code>/login</code>, <code>/register</code>, <code>/dashboard</code>, <code>/checkout</code>, <code>/p/[slug]</code> e <code>/api/*</code> exigem o servidor Node.js com banco PostgreSQL ou SQLite.</li>
-        </ul>
-      </section>
-
-      <section class="card">
-        <h2>Status real e limites conhecidos</h2>
-        <ul>
-          <li><span class="status-ok">Proteção aplicada:</span> <code>wrangler.jsonc</code> aponta para <code>./dist-cloudflare</code>, evitando exposição de <code>dist/server/</code>.</li>
-          <li><span class="status-warn">Billing e webhooks bloqueados:</span> endpoints Stripe, Mercado Pago e Asaas retornam preventivamente <code>503 BILLING_NOT_READY</code>.</li>
-          <li><span class="status-warn">Validações pendentes:</span> PostgreSQL, Docker Compose, DNS externo e gateways reais ainda não foram homologados em ambiente externo.</li>
-        </ul>
-      </section>
-
-      <section class="card">
-        <h2>Páginas estáticas disponíveis neste preview</h2>
-        <div class="links">
-          <a href="/landing/">Guia de Landing Pages</a>
-          <a href="/blog/">Blog (prerenderizado)</a>
-          <a href="/rss.xml">Feed RSS</a>
-          <a href="/sitemap-index.xml">Sitemap</a>
-        </div>
-      </section>
-
-      <footer>
-        Branch <code>feat/saas-landing-pages</code> · Sem merge em <code>main</code> e sem deploy em produção.
-      </footer>
-    </main>
-  </body>
-</html>
-`;
+      const { port } = addr;
+      srv.close(() => resolvePort(port));
+    });
+  });
 }
 
-function buildNotFoundHtml() {
-  return `<!doctype html>
-<html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title>Rota indisponível no Preview Estático — LançaPage</title>
-    <style>
-      :root { color-scheme: dark; }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: #090b13;
-        color: #e5e7eb;
-        padding: 20px;
+async function waitForServer(baseUrl, timeoutMs = 20000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${baseUrl}/api/health`);
+      if (res.ok) return;
+    } catch {
+      // servidor ainda iniciando
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  throw new Error(`Servidor SSR temporário não respondeu em ${baseUrl}/api/health dentro de ${timeoutMs}ms.`);
+}
+
+function resolveLocalImageHref(rawUrl) {
+  const decoded = rawUrl.replace(/&amp;/g, '&');
+  const idx = decoded.indexOf('/_image?');
+  if (idx === -1) return rawUrl;
+  const prefix = decoded.slice(0, idx);
+  try {
+    const parsed = new URL(decoded.slice(idx), 'http://127.0.0.1');
+    const href = parsed.searchParams.get('href');
+    if (href) {
+      if (href.startsWith('/_astro/')) {
+        return prefix ? `${prefix}${href}` : href;
       }
-      main {
-        max-width: 560px;
-        border: 1px solid #1f2937;
-        border-radius: 12px;
-        padding: 24px;
-        background: #111827;
+      if (href.startsWith('https://') || href.startsWith('http://')) {
+        return href;
       }
-      h1 { margin: 0 0 10px; font-size: 1.4rem; }
-      p { margin: 0 0 14px; color: #9ca3af; line-height: 1.5; }
-      code {
-        padding: 2px 6px;
-        border-radius: 6px;
-        background: rgba(255, 255, 255, 0.08);
-        color: #f3f4f6;
-      }
-      a {
-        display: inline-block;
-        margin-right: 10px;
-        margin-top: 6px;
-        padding: 8px 14px;
-        border-radius: 8px;
-        border: 1px solid #374151;
-        background: rgba(99, 102, 241, 0.16);
-        color: #e0e7ff;
-        text-decoration: none;
-      }
-    </style>
-  </head>
-  <body>
-    <main>
-      <h1>404 — Rota SSR indisponível neste preview estático</h1>
-      <p>
-        Este deploy do Cloudflare publica apenas ativos estáticos seguros de
-        <code>dist-cloudflare/</code> (sem <code>dist/server/</code>). Rotas
-        dinâmicas como <code>/login</code>, <code>/dashboard</code>,
-        <code>/checkout</code>, <code>/p/[slug]</code> e <code>/api/*</code>
-        dependem do runtime Node.js SSR com PostgreSQL ou SQLite.
-      </p>
-      <p>Billing e webhooks permanecem bloqueados com <code>503 BILLING_NOT_READY</code>.</p>
-      <a href="/">Status do preview</a>
-      <a href="/blog/">Blog</a>
-      <a href="/landing/">Guia</a>
-    </main>
-  </body>
-</html>
-`;
+    }
+  } catch {
+    // manter original se URL inválida
+  }
+  return rawUrl;
+}
+
+function rewriteImageEndpoints(html) {
+  // Normaliza atributos src="/_image?href=...", content=".../_image?href=..." e srcset="/_image?href=... 640w, ..."
+  let updated = html.replace(/\bsrc=(["'])(\/_image\?[^"']+)\1/g, (_match, quote, url) => {
+    return `src=${quote}${resolveLocalImageHref(url)}${quote}`;
+  });
+
+  updated = updated.replace(/\bcontent=(["'])([^"']*\/_image\?[^"']+)\1/g, (_match, quote, url) => {
+    return `content=${quote}${resolveLocalImageHref(url)}${quote}`;
+  });
+
+  updated = updated.replace(/\bsrcset=(["'])([^"']+)\1/g, (_match, quote, srcsetVal) => {
+    if (!srcsetVal.includes('/_image?')) return _match;
+    const seen = new Set();
+    const parts = srcsetVal
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .map((item) => {
+        const spaceIdx = item.search(/\s/);
+        const urlPart = spaceIdx === -1 ? item : item.slice(0, spaceIdx);
+        const descriptor = spaceIdx === -1 ? '' : item.slice(spaceIdx);
+        const resolved = resolveLocalImageHref(urlPart);
+        if (resolved.startsWith('/_astro/') || resolved.startsWith('https://') || resolved.startsWith('http://')) {
+          if (seen.has(resolved)) return null;
+          seen.add(resolved);
+          return `${resolved}${descriptor}`;
+        }
+        return item;
+      })
+      .filter(Boolean);
+    if (parts.length === 1) {
+      return `srcset=${quote}${parts[0].replace(/\s+\d+[wx]$/, '')}${quote}`;
+    }
+    return `srcset=${quote}${parts.join(', ')}${quote}`;
+  });
+
+  return updated;
+}
+
+function injectPreviewNotice(html, route) {
+  const is404 = route === '/404';
+  const badgeText = is404
+    ? 'Preview estático Cloudflare (PR #1): rotas SSR (/login, /dashboard, /checkout, /p/[slug], /api/*) exigem Node.js; dist/server/ protegido e billing bloqueado com 503 BILLING_NOT_READY.'
+    : 'Preview estático Cloudflare · PR #1 · feat/saas-landing-pages · dist/server/ protegido · rotas SSR indisponíveis neste preview · billing 503 BILLING_NOT_READY';
+
+  const quickLinks = is404
+    ? `<span style="margin-left:8px;white-space:nowrap;"><a href="/" style="text-decoration:underline;font-weight:600;color:inherit;">Início</a> · <a href="/original" style="text-decoration:underline;font-weight:600;color:inherit;">Original</a> · <a href="/templates" style="text-decoration:underline;font-weight:600;color:inherit;">Templates</a> · <a href="/blog/" style="text-decoration:underline;font-weight:600;color:inherit;">Blog</a></span>`
+    : `<span style="margin-left:8px;white-space:nowrap;"><a href="/original" style="text-decoration:underline;font-weight:600;color:inherit;">Ver home original</a></span>`;
+
+  const notice = `<div data-cf-preview-notice style="border-top:1px solid rgba(148,163,184,0.28);background:rgba(15,23,42,0.03);padding:10px 16px;text-align:center;font-size:12px;line-height:1.45;color:#64748b;font-family:var(--aw-font-sans,Inter,system-ui,sans-serif);">${badgeText}${quickLinks}</div>`;
+
+  if (html.includes('</body>')) {
+    return html.replace('</body>', `${notice}\n</body>`);
+  }
+  return `${html}\n${notice}`;
+}
+
+function sanitizeHtmlForStaticPreview(html, baseUrl, route) {
+  let out = html;
+  // Garantir que URLs locais efêmeras não vazem no HTML
+  out = out.replaceAll(baseUrl, 'https://lancapage.com.br');
+  // Reescrever endpoints SSR /_image para os ativos estáticos em /_astro/
+  out = rewriteImageEndpoints(out);
+  // Previews de PR nunca devem ser indexados
+  if (/<meta\s+name=["']robots["']/i.test(out)) {
+    out = out.replace(
+      /<meta\s+name=["']robots["']\s+content=["'][^"']*["']\s*\/?>/i,
+      '<meta name="robots" content="noindex, nofollow">'
+    );
+  } else if (out.includes('</head>')) {
+    out = out.replace('</head>', '<meta name="robots" content="noindex, nofollow">\n</head>');
+  }
+
+  if (route === '/' || route === '/original' || route === '/404') {
+    out = injectPreviewNotice(out, route);
+  }
+  return out;
+}
+
+function writeRouteHtml(route, html) {
+  if (route === '/') {
+    writeFileSync(join(outDir, 'index.html'), html, 'utf8');
+    return;
+  }
+  if (route === '/404') {
+    writeFileSync(join(outDir, '404.html'), html, 'utf8');
+    return;
+  }
+  const clean = route.replace(/^\/+|\/+$/g, '');
+  const targetPath = join(outDir, clean, 'index.html');
+  mkdirSync(dirname(targetPath), { recursive: true });
+  writeFileSync(targetPath, html, 'utf8');
 }
 
 if (!existsSync(distClientDir)) {
   throw new Error('Diretório dist/client não encontrado. Execute "astro build" antes de gerar o preview Cloudflare.');
+}
+if (!existsSync(distServerEntry)) {
+  throw new Error('Arquivo dist/server/entry.mjs não encontrado. Execute "astro build" antes de gerar o preview.');
 }
 
 rmSync(outDir, { recursive: true, force: true });
@@ -250,11 +214,74 @@ mkdirSync(outDir, { recursive: true });
 
 cpSync(distClientDir, outDir, {
   recursive: true,
-  filter: (src) => !src.includes(`${join('dist', 'server')}`),
+  filter: (src) => !src.includes(join('dist', 'server')),
 });
 
-writeFileSync(join(outDir, 'index.html'), buildIndexHtml(), 'utf8');
-writeFileSync(join(outDir, '404.html'), buildNotFoundHtml(), 'utf8');
+const tempDbDir = mkdtempSync(join(tmpdir(), 'lancapage-cf-preview-'));
+const tempSqlitePath = join(tempDbDir, 'preview.sqlite');
+const port = await getFreePort();
+const baseUrl = `http://127.0.0.1:${port}`;
+
+let childLogs = '';
+const child = spawn(process.execPath, [distServerEntry], {
+  cwd: rootDir,
+  env: {
+    ...process.env,
+    HOST: '127.0.0.1',
+    PORT: String(port),
+    NODE_ENV: 'production',
+    SQLITE_PATH: tempSqlitePath,
+    DATABASE_URL: '',
+    APP_URL: baseUrl,
+    PUBLIC_APP_URL: baseUrl,
+    SESSION_SECRET: randomBytes(32).toString('hex'),
+  },
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
+
+child.stdout?.on('data', (chunk) => {
+  childLogs += chunk.toString();
+});
+child.stderr?.on('data', (chunk) => {
+  childLogs += chunk.toString();
+});
+
+try {
+  await waitForServer(baseUrl);
+
+  for (const route of STATIC_ROUTES) {
+    const res = await fetch(`${baseUrl}${route}`);
+    if (!res.ok) {
+      throw new Error(`Falha ao pré-renderizar ${route}: HTTP ${res.status}\n${childLogs}`);
+    }
+    const html = await res.text();
+    writeRouteHtml(route, sanitizeHtmlForStaticPreview(html, baseUrl, route));
+  }
+
+  // Capturar página 404 real do AstroWind
+  const res404 = await fetch(`${baseUrl}/__cf-preview-404-template__`);
+  const html404 = await res404.text();
+  writeRouteHtml('/404', sanitizeHtmlForStaticPreview(html404, baseUrl, '/404'));
+} finally {
+  if (!child.killed) {
+    child.kill('SIGTERM');
+    await new Promise((resolveExit) => {
+      const timer = setTimeout(() => {
+        try {
+          child.kill('SIGKILL');
+        } catch {
+          // processo já encerrado
+        }
+        resolveExit();
+      }, 3000);
+      child.once('exit', () => {
+        clearTimeout(timer);
+        resolveExit();
+      });
+    });
+  }
+  rmSync(tempDbDir, { recursive: true, force: true });
+}
 
 const headersContent = [
   '/_astro/*',
@@ -270,4 +297,6 @@ const headersContent = [
 writeFileSync(join(outDir, '_headers'), headersContent, 'utf8');
 
 ensureSafeOutputDir(outDir);
-console.log('[cf-preview] dist-cloudflare gerado com sucesso (sem artefatos de dist/server/).');
+console.log(
+  `[cf-preview] dist-cloudflare gerado com layout real AstroWind (${STATIC_ROUTES.length} rotas + 404.html, sem artefatos de dist/server/).`
+);
